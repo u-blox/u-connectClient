@@ -35,7 +35,7 @@ typedef struct
                                      The leading underscore is part of the name as per RFC 6763 and must be included. */
     int32_t protocol;           /**< Transport protocol for the service. */
     int32_t port;               /**< Port number the service listens on. */
-    const char * instance_name; /**< Instance name for the service. If omitted, the mDNS hostname is used.
+    const char * instance_name; /**< Instance name for the service. If omitted or empty, the current mDNS hostname is used.
                                      Maximum 63 characters per RFC 6763. */
 } uCxMdnsServiceList_t;
 
@@ -137,7 +137,7 @@ int32_t uCxMdnsServiceAdd3(uCxHandle_t * puCxHandle, const char * service_type, 
  *                            The leading underscore is part of the name as per RFC 6763 and must be included.
  * @param      protocol:      Transport protocol for the service.
  * @param      port:          Port number the service listens on.
- * @param      instance_name: Instance name for the service. If omitted, the mDNS hostname is used.
+ * @param      instance_name: Instance name for the service. If omitted or empty, the current mDNS hostname is used.
  *                            Maximum 63 characters per RFC 6763.
  * @param[out] pServiceId:    Service handle returned by AT+UMDSA. Used to identify a registered service.
  * @return                    0 on success, negative value on error.
@@ -263,6 +263,17 @@ void uCxMdnsRegisterMdnsUp(uCxHandle_t * puCxHandle, uUEMDU_t callback);
  * @param      callback:   callback to register. Set to NULL to unregister.
  */
 void uCxMdnsRegisterMdnsDown(uCxHandle_t * puCxHandle, uUEMDD_t callback);
+
+/**
+ * Register MdnsConflictDetected event callback
+ * 
+ * Emitted when an mDNS probing conflict is detected and the name
+ * has been automatically renamed to resolve it.
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param      callback:   callback to register. Set to NULL to unregister.
+ */
+void uCxMdnsRegisterMdnsConflictDetected(uCxHandle_t * puCxHandle, uUEMDCD_t callback);
 
 
 #ifdef __cplusplus

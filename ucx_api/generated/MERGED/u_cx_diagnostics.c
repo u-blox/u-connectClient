@@ -83,3 +83,8 @@ void uCxDiagnosticsRegisterIperfOutput(uCxHandle_t * puCxHandle, uUEDGI_t callba
 {
     puCxHandle->callbacks.UEDGI = callback;
 }
+
+void uCxDiagnosticsRegisterIperfComplete(uCxHandle_t * puCxHandle, uUEDGIC_t callback)
+{
+    puCxHandle->callbacks.UEDGIC = callback;
+}

@@ -191,63 +191,6 @@ static int32_t parseUEBTGIC(uCxHandle_t * puCxHandle, char * pParams, size_t par
     return ret;
 }
 
-static int32_t parseUESPSC(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
-{
-    (void)paramsLength;
-    int32_t conn_handle;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "d", &conn_handle, U_CX_AT_UTIL_PARAM_LAST);
-    if ((ret >= 0) && puCxHandle->callbacks.UESPSC) {
-        puCxHandle->callbacks.UESPSC(puCxHandle, conn_handle);
-    }
-    return ret;
-}
-
-static int32_t parseUESPSDC(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
-{
-    (void)paramsLength;
-    int32_t conn_handle;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "d", &conn_handle, U_CX_AT_UTIL_PARAM_LAST);
-    if ((ret >= 0) && puCxHandle->callbacks.UESPSDC) {
-        puCxHandle->callbacks.UESPSDC(puCxHandle, conn_handle);
-    }
-    return ret;
-}
-
-static int32_t parseUESPSDS(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
-{
-    (void)paramsLength;
-    int32_t conn_handle;
-    uByteArray_t string_data;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "d$", &conn_handle, &string_data, U_CX_AT_UTIL_PARAM_LAST);
-    if ((ret >= 0) && puCxHandle->callbacks.UESPSDS) {
-        puCxHandle->callbacks.UESPSDS(puCxHandle, conn_handle, &string_data);
-    }
-    return ret;
-}
-
-static int32_t parseUESPSDB(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
-{
-    (void)paramsLength;
-    int32_t conn_handle;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "d", &conn_handle, U_CX_AT_UTIL_PARAM_LAST);
-    if ((ret >= 0) && puCxHandle->callbacks.UESPSDB) {
-        puCxHandle->callbacks.UESPSDB(puCxHandle, conn_handle);
-    }
-    return ret;
-}
-
-static int32_t parseUESPSDA(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
-{
-    (void)paramsLength;
-    int32_t conn_handle;
-    int32_t number_bytes;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "dd", &conn_handle, &number_bytes, U_CX_AT_UTIL_PARAM_LAST);
-    if ((ret >= 0) && puCxHandle->callbacks.UESPSDA) {
-        puCxHandle->callbacks.UESPSDA(puCxHandle, conn_handle, number_bytes);
-    }
-    return ret;
-}
-
 static int32_t parseUESOC(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
 {
     (void)paramsLength;
@@ -297,20 +240,18 @@ static int32_t parseUESODSF(uCxHandle_t * puCxHandle, char * pParams, size_t par
     return ret;
 }
 
-static int32_t parseUESODB(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength,
-                            uint8_t *pBinaryData, size_t binaryDataLen)
+static int32_t parseUESODB(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
 {
     (void)paramsLength;
     int32_t socket_handle;
     int32_t ret = uCxAtUtilParseParamsF(pParams, "d", &socket_handle, U_CX_AT_UTIL_PARAM_LAST);
     if ((ret >= 0) && puCxHandle->callbacks.UESODB) {
-        puCxHandle->callbacks.UESODB(puCxHandle, socket_handle, pBinaryData, binaryDataLen);
+        puCxHandle->callbacks.UESODB(puCxHandle, socket_handle);
     }
     return ret;
 }
 
-static int32_t parseUESODBF(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength,
-                            uint8_t *pBinaryData, size_t binaryDataLen)
+static int32_t parseUESODBF(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
 {
     (void)paramsLength;
     int32_t socket_handle;
@@ -318,7 +259,7 @@ static int32_t parseUESODBF(uCxHandle_t * puCxHandle, char * pParams, size_t par
     int32_t remote_port;
     int32_t ret = uCxAtUtilParseParamsF(pParams, "did", &socket_handle, &remote_ip, &remote_port, U_CX_AT_UTIL_PARAM_LAST);
     if ((ret >= 0) && puCxHandle->callbacks.UESODBF) {
-        puCxHandle->callbacks.UESODBF(puCxHandle, socket_handle, &remote_ip, remote_port, pBinaryData, binaryDataLen);
+        puCxHandle->callbacks.UESODBF(puCxHandle, socket_handle, &remote_ip, remote_port);
     }
     return ret;
 }
@@ -398,9 +339,10 @@ static int32_t parseUETHU(uCxHandle_t * puCxHandle, char * pParams, size_t param
 static int32_t parseUETHD(uCxHandle_t * puCxHandle, char * pParams, size_t paramsLength)
 {
     (void)paramsLength;
-    int32_t ret = uCxAtUtilParseParamsF(pParams, "", U_CX_AT_UTIL_PARAM_LAST);
+    int32_t down_reason;
+    int32_t ret = uCxAtUtilParseParamsF(pParams, "d", &down_reason, U_CX_AT_UTIL_PARAM_LAST);
     if ((ret >= 0) && puCxHandle->callbacks.UETHD) {
-        puCxHandle->callbacks.UETHD(puCxHandle);
+        puCxHandle->callbacks.UETHD(puCxHandle, down_reason);
     }
     return ret;
 }
@@ -442,8 +384,7 @@ static int32_t parseUETHJ(uCxHandle_t * puCxHandle, char * pParams, size_t param
 /* ------------------------------------------------------------
  * PUBLIC FUNCTIONS
  * ---------------------------------------------------------- */
-int32_t uCxUrcParse(uCxHandle_t * puCxHandle, const char * pUrcName, char * pParams, size_t paramsLength,
-                    uint8_t *pBinaryData, size_t binaryDataLen)
+int32_t uCxUrcParse(uCxHandle_t * puCxHandle, const char * pUrcName, char * pParams, size_t paramsLength)
 {
     if (strcmp(pUrcName, "+STARTUP") == 0) {
         return parseSTARTUP(puCxHandle, pParams, paramsLength);
@@ -487,21 +428,6 @@ int32_t uCxUrcParse(uCxHandle_t * puCxHandle, const char * pUrcName, char * pPar
     if (strcmp(pUrcName, "+UEBTGIC") == 0) {
         return parseUEBTGIC(puCxHandle, pParams, paramsLength);
     }
-    if (strcmp(pUrcName, "+UESPSC") == 0) {
-        return parseUESPSC(puCxHandle, pParams, paramsLength);
-    }
-    if (strcmp(pUrcName, "+UESPSDC") == 0) {
-        return parseUESPSDC(puCxHandle, pParams, paramsLength);
-    }
-    if (strcmp(pUrcName, "+UESPSDS") == 0) {
-        return parseUESPSDS(puCxHandle, pParams, paramsLength);
-    }
-    if (strcmp(pUrcName, "+UESPSDB") == 0) {
-        return parseUESPSDB(puCxHandle, pParams, paramsLength);
-    }
-    if (strcmp(pUrcName, "+UESPSDA") == 0) {
-        return parseUESPSDA(puCxHandle, pParams, paramsLength);
-    }
     if (strcmp(pUrcName, "+UESOC") == 0) {
         return parseUESOC(puCxHandle, pParams, paramsLength);
     }
@@ -515,10 +441,10 @@ int32_t uCxUrcParse(uCxHandle_t * puCxHandle, const char * pUrcName, char * pPar
         return parseUESODSF(puCxHandle, pParams, paramsLength);
     }
     if (strcmp(pUrcName, "+UESODB") == 0) {
-        return parseUESODB(puCxHandle, pParams, paramsLength, pBinaryData, binaryDataLen);
+        return parseUESODB(puCxHandle, pParams, paramsLength);
     }
     if (strcmp(pUrcName, "+UESODBF") == 0) {
-        return parseUESODBF(puCxHandle, pParams, paramsLength, pBinaryData, binaryDataLen);
+        return parseUESODBF(puCxHandle, pParams, paramsLength);
     }
     if (strcmp(pUrcName, "+UESOCL") == 0) {
         return parseUESOCL(puCxHandle, pParams, paramsLength);

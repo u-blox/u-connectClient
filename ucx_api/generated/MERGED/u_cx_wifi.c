@@ -85,6 +85,10 @@ bool uCxWifiStationGetSecurityBegin(uCxHandle_t * puCxHandle, int32_t wlan_handl
             pWifiStationGetSecurityRsp->type = U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_STR_STR;
             ret = uCxAtUtilParseParamsF(pParamsLine, "-ddss", &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionStrStr.security_mode, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionStrStr.tls_version, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionStrStr.username, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionStrStr.ca_name, U_CX_AT_UTIL_PARAM_LAST);
             break;
+        case 4:
+            pWifiStationGetSecurityRsp->type = U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_TTLS_INNER_AUTH_STR_STR_STR_STR;
+            ret = uCxAtUtilParseParamsF(pParamsLine, "-dddssss", &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.security_mode, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.tls_version, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.ttls_inner_auth, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.username, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.ca_name, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.server_name, &pWifiStationGetSecurityRsp->rsp.SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr.anonymous_identity, U_CX_AT_UTIL_PARAM_LAST);
+            break;
         default:
             return false;
     } /* ~switch (rspSyntaxVal) */
@@ -101,6 +105,18 @@ int32_t uCxWifiStationSetSecurityPeap5(uCxHandle_t * puCxHandle, int32_t wlan_ha
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
     return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UWSSP=", "ddsss", wlan_handle, tls_version, peap_user, peap_password, ca_name, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxWifiStationSetSecurityEnterpriseTunneled7(uCxHandle_t * puCxHandle, int32_t wlan_handle, int32_t tls_version, uWifiTtlsInnerAuth_t ttls_inner_auth, const char * username, const char * password, const char * ca_name, const char * server_name)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UWSSET=", "dddssss", wlan_handle, tls_version, ttls_inner_auth, username, password, ca_name, server_name, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxWifiStationSetSecurityEnterpriseTunneled8(uCxHandle_t * puCxHandle, int32_t wlan_handle, int32_t tls_version, uWifiTtlsInnerAuth_t ttls_inner_auth, const char * username, const char * password, const char * ca_name, const char * server_name, const char * anonymous_identity)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UWSSET=", "dddsssss", wlan_handle, tls_version, ttls_inner_auth, username, password, ca_name, server_name, anonymous_identity, U_CX_AT_UTIL_PARAM_LAST);
 }
 
 int32_t uCxWifiStationSetSecurityWpa(uCxHandle_t * puCxHandle, int32_t wlan_handle, const char * passphrase, uWifiWpaThreshold_t wpa_threshold)
@@ -441,12 +457,18 @@ int32_t uCxWifiApSetConnectionParams2(uCxHandle_t * puCxHandle, const char * ssi
     return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UWAPCP=", "sd", ssid, channel, U_CX_AT_UTIL_PARAM_LAST);
 }
 
+int32_t uCxWifiApSetConnectionParams3(uCxHandle_t * puCxHandle, const char * ssid, uWifiChannel_t channel, int32_t hidden_ssid)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UWAPCP=", "sdd", ssid, channel, hidden_ssid, U_CX_AT_UTIL_PARAM_LAST);
+}
+
 bool uCxWifiApGetConnectionParamsBegin(uCxHandle_t * puCxHandle, uCxWifiApGetConnectionParams_t * pWifiApGetConnectionParamsRsp)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
     int32_t ret;
     uCxAtClientCmdBeginF(pAtClient, "AT+UWAPCP?", "", U_CX_AT_UTIL_PARAM_LAST);
-    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UWAPCP:", NULL, NULL, "sd", &pWifiApGetConnectionParamsRsp->ssid, &pWifiApGetConnectionParamsRsp->channel, U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UWAPCP:", NULL, NULL, "sdd", &pWifiApGetConnectionParamsRsp->ssid, &pWifiApGetConnectionParamsRsp->channel, &pWifiApGetConnectionParamsRsp->hidden_ssid, U_CX_AT_UTIL_PARAM_LAST);
     return ret >= 0;
 }
 

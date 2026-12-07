@@ -688,6 +688,34 @@ int32_t uCxBluetoothGetIoCapabilities(uCxHandle_t * puCxHandle, uBtIoCap_t * pIo
     return ret;
 }
 
+int32_t uCxBluetoothSetFixedPasskey1(uCxHandle_t * puCxHandle, uBtPasskeyMode_t passkey_mode)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UBTFPK=", "d", passkey_mode, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxBluetoothSetFixedPasskey2(uCxHandle_t * puCxHandle, uBtPasskeyMode_t passkey_mode, int32_t passkey)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UBTFPK=", "dd", passkey_mode, passkey, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxBluetoothGetFixedPasskey(uCxHandle_t * puCxHandle, uBtPasskeyMode_t * pPasskeyMode)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    int32_t ret;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UBTFPK?", "", U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UBTFPK:", NULL, NULL, "d", pPasskeyMode, U_CX_AT_UTIL_PARAM_LAST);
+    {
+        // Always call uCxAtClientCmdEnd() even if any previous function failed
+        int32_t endRet = uCxAtClientCmdEnd(pAtClient);
+        if (ret >= 0) {
+            ret = endRet;
+        }
+    }
+    return ret;
+}
+
 int32_t uCxBluetoothSetSecurityMode(uCxHandle_t * puCxHandle, uBtSecurityMode_t security_mode)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;

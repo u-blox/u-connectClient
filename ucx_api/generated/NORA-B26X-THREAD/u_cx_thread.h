@@ -59,11 +59,19 @@ typedef struct
 
 typedef struct
 {
-    uByteArray_t ext_addr; /**< IEEE 802.15.4 extended address (8 bytes). */
-    int32_t rloc16;        /**< Routing locator (RLOC16) of the device. */
-    int32_t neighbor_role; /**< Role of the neighbor. */
-    int32_t rssi;          /**< RSSI in dBm. For neighbors this is the average RSSI. */
-    int32_t link_quality;  /**< Link quality in (0-3). */
+    uByteArray_t ext_addr;      /**< IEEE 802.15.4 extended address (8 bytes). */
+    int32_t rloc16;             /**< Routing locator (RLOC16) of the device. */
+    int32_t neighbor_role;      /**< Role of the neighbor. */
+    int32_t rssi;               /**< RSSI in dBm. For neighbors this is the average RSSI. */
+    int32_t link_quality;       /**< Link quality in (0-3). */
+    int32_t age;                /**< Seconds since the router or neighbor was last heard. */
+    int32_t last_rssi;          /**< RSSI in dBm of the last received frame from the neighbor. */
+    int32_t frame_error_rate;   /**< Frame error rate of the link to the neighbor, 0 to 65535 (65535 is 100 percent). */
+    int32_t message_error_rate; /**< IPv6 message error rate of the link to the neighbor, 0 to 65535 (65535 is 100 percent). */
+    int32_t link_frame_counter; /**< Link frame counter of the neighbor, an unsigned 32-bit value. */
+    int32_t mle_frame_counter;  /**< MLE frame counter of the neighbor, an unsigned 32-bit value. */
+    int32_t neighbor_flags;     /**< Bit mask of neighbor properties. Bit 0: receiver on when idle.
+                                     Bit 1: full Thread device. Bit 2: full network data. */
 } uCxThreadListNeighbors_t;
 
 typedef struct
@@ -75,7 +83,7 @@ typedef struct
     int32_t path_cost;        /**< Path cost to the router. */
     int32_t link_quality;     /**< Link quality in (0-3). */
     int32_t link_quality_out; /**< Link quality out (0-3). */
-    int32_t age;              /**< Seconds since the router was last heard. */
+    int32_t age;              /**< Seconds since the router or neighbor was last heard. */
     int32_t link_established; /**< 1 if this device has a direct link to the router, else 0. */
 } uCxThreadListRouters_t;
 
@@ -106,6 +114,31 @@ typedef struct
     int32_t thread_version;    /**< Thread version of the network (2 = 1.1, 3 = 1.2, 4 = 1.3, 5 = 1.4). */
     int32_t joinable;          /**< 1 if the network allows joining (Thread commissioning), else 0. */
 } uCxThreadScan_t;
+
+typedef struct
+{
+    const char * network_name; /**< Thread network name. */
+    uByteArray_t ext_pan_id;   /**< Thread extended PAN ID (8 bytes). */
+    int32_t pan_id;            /**< IEEE 802.15.4 PAN ID. */
+    int32_t channel;           /**< IEEE 802.15.4 channel. */
+    int32_t rssi;              /**< RSSI in dBm. For neighbors this is the average RSSI. */
+    int32_t lqi;               /**< Link quality indicator (0-255) of the received discovery response. */
+    uByteArray_t ext_addr;     /**< IEEE 802.15.4 extended address (8 bytes). */
+    int32_t thread_version;    /**< Thread version of the network (2 = 1.1, 3 = 1.2, 4 = 1.3, 5 = 1.4). */
+    int32_t joinable;          /**< 1 if the network allows joining (Thread commissioning), else 0. */
+} uCxThreadScanChannels_t;
+
+typedef struct
+{
+    int32_t channel; /**< IEEE 802.15.4 channel. */
+    int32_t rssi;    /**< RSSI in dBm. For neighbors this is the average RSSI. */
+} uCxThreadEnergyScan_t;
+
+typedef struct
+{
+    int32_t srp_lease;     /**< SRP lease interval in seconds. 0 selects the default of the stack. */
+    int32_t srp_key_lease; /**< SRP key lease interval in seconds. 0 selects the default of the stack. */
+} uCxThreadSrpGetLease_t;
 
 typedef struct
 {
@@ -436,7 +469,7 @@ bool uCxThreadListCountersGetNext(uCxHandle_t * puCxHandle, uCxThreadListCounter
 int32_t uCxThreadResetCounters(uCxHandle_t * puCxHandle);
 
 /**
- * Start a scan.
+ * Start a scan of all channels.
  * 
  * Output AT command:
  * > AT+UTHSC
@@ -458,6 +491,109 @@ void uCxThreadScanBegin(uCxHandle_t * puCxHandle);
  *                             error code in this case).
  */
 bool uCxThreadScanGetNext(uCxHandle_t * puCxHandle, uCxThreadScan_t * pThreadScanRsp);
+
+/**
+ * Start a scan of the channels in the channel mask.
+ * 
+ * Output AT command:
+ * > AT+UTHSC=<channel_mask>
+ *
+ * @param[in]  puCxHandle:   uCX API handle
+ * @param      channel_mask: IEEE 802.15.4 channels as a bit mask, bit n selects channel n (channels 11 to 26).
+ *                           0 selects all channels. For example 33554432 (0x2000000) is channel 25 only and
+ *                           134215680 (0x7FFF800) is all channels.
+ * @return                   true on success, false on error (error code will be returned by uCxEnd()).
+ *
+ * NOTES:
+ * Must be terminated by calling uCxEnd()
+ */
+void uCxThreadScanChannelsBegin(uCxHandle_t * puCxHandle, int32_t channel_mask);
+
+/**
+ * 
+ *
+ * @param[in]  puCxHandle:             uCX API handle
+ * @param[out] pThreadScanChannelsRsp: Please see \ref uCxThreadScanChannels_t
+ * @return                             true on success, false when there are no more entries or on error (uCxEnd() will return
+ *                                     error code in this case).
+ */
+bool uCxThreadScanChannelsGetNext(uCxHandle_t * puCxHandle, uCxThreadScanChannels_t * pThreadScanChannelsRsp);
+
+/**
+ * Start an energy scan.
+ * 
+ * Output AT command:
+ * > AT+UTHES=<channel_mask>,<scan_duration>
+ *
+ * @param[in]  puCxHandle:    uCX API handle
+ * @param      channel_mask:  IEEE 802.15.4 channels as a bit mask, bit n selects channel n (channels 11 to 26).
+ *                            0 selects all channels. For example 33554432 (0x2000000) is channel 25 only and
+ *                            134215680 (0x7FFF800) is all channels.
+ * @param      scan_duration: Time in milliseconds to measure each channel.
+ * @return                    true on success, false on error (error code will be returned by uCxEnd()).
+ *
+ * NOTES:
+ * Must be terminated by calling uCxEnd()
+ */
+void uCxThreadEnergyScanBegin(uCxHandle_t * puCxHandle, int32_t channel_mask, int32_t scan_duration);
+
+/**
+ * 
+ *
+ * @param[in]  puCxHandle:           uCX API handle
+ * @param[out] pThreadEnergyScanRsp: Please see \ref uCxThreadEnergyScan_t
+ * @return                           true on success, false when there are no more entries or on error (uCxEnd() will return
+ *                                   error code in this case).
+ */
+bool uCxThreadEnergyScanGetNext(uCxHandle_t * puCxHandle, uCxThreadEnergyScan_t * pThreadEnergyScanRsp);
+
+/**
+ * Set the channel.
+ * 
+ * Output AT command:
+ * > AT+UTHCH=<channel>
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param      channel:    IEEE 802.15.4 channel.
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxThreadSetChannel(uCxHandle_t * puCxHandle, int32_t channel);
+
+/**
+ * Read the channel.
+ * 
+ * Output AT command:
+ * > AT+UTHCH?
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param[out] pChannel:   IEEE 802.15.4 channel.
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxThreadGetChannel(uCxHandle_t * puCxHandle, int32_t * pChannel);
+
+/**
+ * Set the transmit power.
+ * 
+ * Output AT command:
+ * > AT+UTHTXP=<tx_power>
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param      tx_power:   IEEE 802.15.4 transmit power in dBm.
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxThreadSetTxPower(uCxHandle_t * puCxHandle, int32_t tx_power);
+
+/**
+ * Read the transmit power.
+ * 
+ * Output AT command:
+ * > AT+UTHTXP?
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param[out] pTxPower:   IEEE 802.15.4 transmit power in dBm.
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxThreadGetTxPower(uCxHandle_t * puCxHandle, int32_t * pTxPower);
 
 /**
  * Start the joiner.
@@ -506,6 +642,31 @@ int32_t uCxThreadSrpSetEnabled(uCxHandle_t * puCxHandle, uEnabled_t enabled);
  * @return                 0 on success, negative value on error.
  */
 int32_t uCxThreadSrpGetEnabled(uCxHandle_t * puCxHandle, uEnabled_t * pEnabled);
+
+/**
+ * Set the SRP lease and key lease intervals.
+ * 
+ * Output AT command:
+ * > AT+UTHSL=<srp_lease>,<srp_key_lease>
+ *
+ * @param[in]  puCxHandle:    uCX API handle
+ * @param      srp_lease:     SRP lease interval in seconds. 0 selects the default of the stack.
+ * @param      srp_key_lease: SRP key lease interval in seconds. 0 selects the default of the stack.
+ * @return                    0 on success, negative value on error.
+ */
+int32_t uCxThreadSrpSetLease(uCxHandle_t * puCxHandle, int32_t srp_lease, int32_t srp_key_lease);
+
+/**
+ * Read the SRP lease and key lease intervals.
+ * 
+ * Output AT command:
+ * > AT+UTHSL?
+ *
+ * @param[in]  puCxHandle:            uCX API handle
+ * @param[out] pThreadSrpGetLeaseRsp: Please see \ref uCxThreadSrpGetLease_t
+ * @return                            0 on success, negative value on error.
+ */
+int32_t uCxThreadSrpGetLease(uCxHandle_t * puCxHandle, uCxThreadSrpGetLease_t * pThreadSrpGetLeaseRsp);
 
 /**
  * Set the SRP host name.

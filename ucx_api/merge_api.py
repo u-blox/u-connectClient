@@ -13,9 +13,10 @@ The merge works on top-level C items (functions, prototypes, typedefs, preproces
 - the URC dispatch function (uCxUrcParse) gets the union of its branches.
 Anything else is a conflict and stops the merge.
 
-An extra module (--extra, NORA-B26X-THREAD by default) may come from a newer API version
-or generator ahead of the others: it only adds what the base modules lack (Thread commands,
-URCs and types), and an item that differs keeps the base modules' version.
+An extra module (--extra, NORA-B26X-THREAD by default) may come from another API version
+or generator than the others: it only adds what the base modules lack (Thread commands,
+URCs and types), and an item that differs keeps the base modules' version. Items are matched
+by name (functions, types, variables and #defines), so one with another value is a difference.
 
 Run it after updating a generated folder:
     python ucx_api/merge_api.py           # writes ucx_api/generated/MERGED
@@ -73,7 +74,9 @@ def split_items(text):
                 continue
             # #directives, and the extern "C" { ... } lines between #ifdef __cplusplus and #endif
             if stripped.startswith("#") or (prev == "#ifdef __cplusplus" and stripped in ('extern "C" {', "}")):
-                emit(("pp", stripped))
+                # a #define is keyed by its name, so one with another value is a difference, not a new item
+                m = re.match(r"#\s*define\s+(\w+)", stripped)
+                emit(("pp", f"#define {m.group(1)}" if m else stripped))
                 prev = stripped
                 continue
         code = _code(line)
@@ -98,6 +101,9 @@ def _item_key(text):
     m = re.search(r"(\w+)\s*\(", code)
     if m:
         return ("func", m.group(1))
+    m = re.match(r"[^={;]*?(\w+)\s*(?:\[[^\]]*\]\s*)?(?:=|;)", code)  # variable, e.g. a table
+    if m:
+        return ("var", m.group(1))
     return ("other", _norm(text))
 
 

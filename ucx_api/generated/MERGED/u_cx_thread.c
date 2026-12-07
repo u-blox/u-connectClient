@@ -140,7 +140,7 @@ bool uCxThreadListNeighborsGetNext(uCxHandle_t * puCxHandle, uCxThreadListNeighb
 {
     int32_t ret;
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
-    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHNL:", NULL, NULL, "hdddd", &pThreadListNeighborsRsp->ext_addr, &pThreadListNeighborsRsp->rloc16, &pThreadListNeighborsRsp->neighbor_role, &pThreadListNeighborsRsp->rssi, &pThreadListNeighborsRsp->link_quality, U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHNL:", NULL, NULL, "hddddddddddd", &pThreadListNeighborsRsp->ext_addr, &pThreadListNeighborsRsp->rloc16, &pThreadListNeighborsRsp->neighbor_role, &pThreadListNeighborsRsp->rssi, &pThreadListNeighborsRsp->link_quality, &pThreadListNeighborsRsp->age, &pThreadListNeighborsRsp->last_rssi, &pThreadListNeighborsRsp->frame_error_rate, &pThreadListNeighborsRsp->message_error_rate, &pThreadListNeighborsRsp->link_frame_counter, &pThreadListNeighborsRsp->mle_frame_counter, &pThreadListNeighborsRsp->neighbor_flags, U_CX_AT_UTIL_PARAM_LAST);
     return ret >= 0;
 }
 
@@ -201,6 +201,78 @@ bool uCxThreadScanGetNext(uCxHandle_t * puCxHandle, uCxThreadScan_t * pThreadSca
     return ret >= 0;
 }
 
+void uCxThreadScanChannelsBegin(uCxHandle_t * puCxHandle, int32_t channel_mask)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UTHSC=", "d", channel_mask, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+bool uCxThreadScanChannelsGetNext(uCxHandle_t * puCxHandle, uCxThreadScanChannels_t * pThreadScanChannelsRsp)
+{
+    int32_t ret;
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHSC:", NULL, NULL, "shddddhdd", &pThreadScanChannelsRsp->network_name, &pThreadScanChannelsRsp->ext_pan_id, &pThreadScanChannelsRsp->pan_id, &pThreadScanChannelsRsp->channel, &pThreadScanChannelsRsp->rssi, &pThreadScanChannelsRsp->lqi, &pThreadScanChannelsRsp->ext_addr, &pThreadScanChannelsRsp->thread_version, &pThreadScanChannelsRsp->joinable, U_CX_AT_UTIL_PARAM_LAST);
+    return ret >= 0;
+}
+
+void uCxThreadEnergyScanBegin(uCxHandle_t * puCxHandle, int32_t channel_mask, int32_t scan_duration)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UTHES=", "dd", channel_mask, scan_duration, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+bool uCxThreadEnergyScanGetNext(uCxHandle_t * puCxHandle, uCxThreadEnergyScan_t * pThreadEnergyScanRsp)
+{
+    int32_t ret;
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHES:", NULL, NULL, "dd", &pThreadEnergyScanRsp->channel, &pThreadEnergyScanRsp->rssi, U_CX_AT_UTIL_PARAM_LAST);
+    return ret >= 0;
+}
+
+int32_t uCxThreadSetChannel(uCxHandle_t * puCxHandle, int32_t channel)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UTHCH=", "d", channel, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxThreadGetChannel(uCxHandle_t * puCxHandle, int32_t * pChannel)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    int32_t ret;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UTHCH?", "", U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHCH:", NULL, NULL, "d", pChannel, U_CX_AT_UTIL_PARAM_LAST);
+    {
+        // Always call uCxAtClientCmdEnd() even if any previous function failed
+        int32_t endRet = uCxAtClientCmdEnd(pAtClient);
+        if (ret >= 0) {
+            ret = endRet;
+        }
+    }
+    return ret;
+}
+
+int32_t uCxThreadSetTxPower(uCxHandle_t * puCxHandle, int32_t tx_power)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UTHTXP=", "d", tx_power, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxThreadGetTxPower(uCxHandle_t * puCxHandle, int32_t * pTxPower)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    int32_t ret;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UTHTXP?", "", U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHTXP:", NULL, NULL, "d", pTxPower, U_CX_AT_UTIL_PARAM_LAST);
+    {
+        // Always call uCxAtClientCmdEnd() even if any previous function failed
+        int32_t endRet = uCxAtClientCmdEnd(pAtClient);
+        if (ret >= 0) {
+            ret = endRet;
+        }
+    }
+    return ret;
+}
+
 int32_t uCxThreadJoinerStart(uCxHandle_t * puCxHandle, const char * pskd)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
@@ -225,6 +297,28 @@ int32_t uCxThreadSrpGetEnabled(uCxHandle_t * puCxHandle, uEnabled_t * pEnabled)
     int32_t ret;
     uCxAtClientCmdBeginF(pAtClient, "AT+UTHSE?", "", U_CX_AT_UTIL_PARAM_LAST);
     ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHSE:", NULL, NULL, "d", pEnabled, U_CX_AT_UTIL_PARAM_LAST);
+    {
+        // Always call uCxAtClientCmdEnd() even if any previous function failed
+        int32_t endRet = uCxAtClientCmdEnd(pAtClient);
+        if (ret >= 0) {
+            ret = endRet;
+        }
+    }
+    return ret;
+}
+
+int32_t uCxThreadSrpSetLease(uCxHandle_t * puCxHandle, int32_t srp_lease, int32_t srp_key_lease)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UTHSL=", "dd", srp_lease, srp_key_lease, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxThreadSrpGetLease(uCxHandle_t * puCxHandle, uCxThreadSrpGetLease_t * pThreadSrpGetLeaseRsp)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    int32_t ret;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UTHSL?", "", U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UTHSL:", NULL, NULL, "dd", &pThreadSrpGetLeaseRsp->srp_lease, &pThreadSrpGetLeaseRsp->srp_key_lease, U_CX_AT_UTIL_PARAM_LAST);
     {
         // Always call uCxAtClientCmdEnd() even if any previous function failed
         int32_t endRet = uCxAtClientCmdEnd(pAtClient);

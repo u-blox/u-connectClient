@@ -23,9 +23,9 @@ extern "C" {
  * ---------------------------------------------------------- */
 
 #define U_CX_VERSION_MAJOR 3
-#define U_CX_VERSION_MINOR 4
+#define U_CX_VERSION_MINOR 6
 #define U_CX_VERSION_PATCH 0
-#define U_CX_VERSION_STR "3.4.0"
+#define U_CX_VERSION_STR "3.6.0"
 
 #ifdef __cplusplus
 }

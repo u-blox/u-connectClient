@@ -109,8 +109,8 @@ typedef enum
                                                   Time = status_val * 1.25 ms
                                                   Time range: 7.5 ms to 4000 ms */
     U_BT_PROP_ID_PERIPHERAL_LATENCY = 1,    /**< Peripheral latency for the connection in number of connection events. Range: 0 to 499 */
-    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connections. Range: 100 ms to 32000 ms */
-    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connections. */
+    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connection. Range: 100 ms to 32000 ms */
+    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connection. */
     U_BT_PROP_ID_PDU_TX_PAYLOAD_LENGTH = 4, /**< Data Channel TX PDU Payload Length. */
     U_BT_PROP_ID_PDU_RX_PAYLOAD_LENGTH = 5, /**< Data Channel RX PDU Payload Length. */
     U_BT_PROP_ID_DATA_LENGTH_EXTENSION = 6, /**< Data Length Extension state. 0: Data Length Extension Off \ 1: Data Length Extension On */
@@ -226,22 +226,6 @@ typedef enum
 
 typedef enum
 {
-    U_SPS_SERVICE_OPTION_DISABLE,   /**< This option disables the SPS service after saving the configuration and restarting the
-                                         device. (Default) */
-    U_SPS_SERVICE_OPTION_ENABLE = 1 /**< This option enables the SPS service directly.
-                                         If this option is set, and the configuration is saved,
-                                         SPS will be enabled after reboot. */
-} uSpsServiceOption_t;
-
-typedef enum
-{
-    U_READ_MODE_BUFFERED,          /**< Buffered mode */
-    U_READ_MODE_DIRECT_STRING = 1, /**< Direct String mode */
-    U_READ_MODE_DIRECT_BINARY = 2  /**< Direct Binary Mode */
-} uReadMode_t;
-
-typedef enum
-{
     U_POWER_WAKEUP_MODE_WAKEUP_GPIO,   /**< Wakeup by pulling the module wakeup pin low. */
     U_POWER_WAKEUP_MODE_RESET_PIN = 1, /**< Wakeup by module reset pin. */
     U_POWER_WAKEUP_MODE_UART_RX = 2    /**< Wakeup by module UART RX pin. */
@@ -266,6 +250,13 @@ typedef enum
     U_WIFI_TLS_VERSION_TLS1_3 = 2,          /**< TLS 1.3 */
     U_WIFI_TLS_VERSION_TLS1_2_OR_TLS1_3 = 3 /**< TLS 1.2 or 1.3 (negotiate highest) */
 } uWifiTlsVersion_t;
+
+typedef enum
+{
+    U_READ_MODE_BUFFERED,          /**< Buffered mode */
+    U_READ_MODE_DIRECT_STRING = 1, /**< Direct String mode */
+    U_READ_MODE_DIRECT_BINARY = 2  /**< Direct Binary Mode */
+} uReadMode_t;
 
 typedef enum
 {
@@ -373,7 +364,8 @@ typedef enum
 
 typedef enum
 {
-    U_THREAD_DEVICE_TYPE_ROUTER,               /**< Full Thread Device, router eligible. Can form a network and become leader. */
+    U_THREAD_DEVICE_TYPE_ROUTER,               /**< Full Thread Device, router eligible. Can form a network and become leader.
+                                                    Not supported by MTD builds. */
     U_THREAD_DEVICE_TYPE_END_DEVICE = 1,       /**< Minimal End Device, receiver always on. */
     U_THREAD_DEVICE_TYPE_SLEEPY_END_DEVICE = 2 /**< Sleepy End Device, polls its parent with the poll period. */
 } uThreadDeviceType_t;
@@ -483,6 +475,12 @@ typedef enum
 
 typedef enum
 {
+    U_THREAD_DOWN_REASON_DETACHED,    /**< The connection to the network was lost (parent or partition lost). */
+    U_THREAD_DOWN_REASON_DISABLED = 1 /**< Thread was disabled, for example with AT+UTHE. */
+} uThreadDownReason_t;
+
+typedef enum
+{
     U_THREAD_JOINER_RESULT_SUCCESS,       /**< Joined, the dataset is stored. Enable Thread with AT+UTHE to attach. */
     U_THREAD_JOINER_RESULT_SECURITY = 1,  /**< The commissioner rejected the PSKd. */
     U_THREAD_JOINER_RESULT_NOT_FOUND = 2, /**< No joinable network found. */
@@ -509,24 +507,19 @@ typedef void (*uUEBTGCI_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, in
 typedef void (*uUEBTGCW_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, int32_t value_handle, uByteArray_t *value, uGattServerOptions_t options);
 typedef void (*uUEBTGRR_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, int32_t value_handle);
 typedef void (*uUEBTGIC_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, int32_t char_handle);
-typedef void (*uUESPSC_t)(struct uCxHandle *puCxHandle, int32_t conn_handle);
-typedef void (*uUESPSDC_t)(struct uCxHandle *puCxHandle, int32_t conn_handle);
-typedef void (*uUESPSDS_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, uByteArray_t *string_data);
-typedef void (*uUESPSDB_t)(struct uCxHandle *puCxHandle, int32_t conn_handle);
-typedef void (*uUESPSDA_t)(struct uCxHandle *puCxHandle, int32_t conn_handle, int32_t number_bytes);
 typedef void (*uUESOC_t)(struct uCxHandle *puCxHandle, int32_t socket_handle);
 typedef void (*uUESODA_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, int32_t number_bytes);
 typedef void (*uUESODS_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uByteArray_t *string_data);
 typedef void (*uUESODSF_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t remote_port, uByteArray_t *string_data);
-typedef void (*uUESODB_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uint8_t *pBinaryData, size_t binaryDataLen);
-typedef void (*uUESODBF_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t remote_port, uint8_t *pBinaryData, size_t binaryDataLen);
+typedef void (*uUESODB_t)(struct uCxHandle *puCxHandle, int32_t socket_handle);
+typedef void (*uUESODBF_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t remote_port);
 typedef void (*uUESOCL_t)(struct uCxHandle *puCxHandle, int32_t socket_handle);
 typedef void (*uUESOIC_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t listening_socket_handle);
 typedef void (*uUEDGPC_t)(struct uCxHandle *puCxHandle, int32_t transmitted_packets, int32_t received_packets, int32_t packet_loss_rate, int32_t avg_response_time);
 typedef void (*uUEDGP_t)(struct uCxHandle *puCxHandle, uDiagPingResponse_t ping_response, int32_t response_time);
 typedef void (*uUEDGI_t)(struct uCxHandle *puCxHandle, const char * iperf_output);
 typedef void (*uUETHU_t)(struct uCxHandle *puCxHandle, uThreadDeviceRole_t device_role);
-typedef void (*uUETHD_t)(struct uCxHandle *puCxHandle);
+typedef void (*uUETHD_t)(struct uCxHandle *puCxHandle, uThreadDownReason_t down_reason);
 typedef void (*uUETHRC_t)(struct uCxHandle *puCxHandle, uThreadDeviceRole_t device_role);
 typedef void (*uUETHSS_t)(struct uCxHandle *puCxHandle, int32_t service_id, uThreadSrpState_t srp_state);
 typedef void (*uUETHJ_t)(struct uCxHandle *puCxHandle, uThreadJoinerResult_t joiner_result);
@@ -551,11 +544,6 @@ typedef struct
     uUEBTGCW_t UEBTGCW;
     uUEBTGRR_t UEBTGRR;
     uUEBTGIC_t UEBTGIC;
-    uUESPSC_t UESPSC;
-    uUESPSDC_t UESPSDC;
-    uUESPSDS_t UESPSDS;
-    uUESPSDB_t UESPSDB;
-    uUESPSDA_t UESPSDA;
     uUESOC_t UESOC;
     uUESODA_t UESODA;
     uUESODS_t UESODS;
