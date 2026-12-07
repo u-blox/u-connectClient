@@ -33,7 +33,8 @@ typedef enum
     U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_STR_STR_STR_STR,
     U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_STR_STR_STR_STR,
     U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_STR_STR,
-    U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_STR_STR
+    U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_STR_STR,
+    U_CX_WIFI_STATION_GET_SECURITY_RSP_TYPE_SECURITY_MODE_TLS_VERSION_TTLS_INNER_AUTH_STR_STR_STR_STR
 } uCxWifiStationGetSecurityRspType_t;
 
 typedef struct {
@@ -78,6 +79,16 @@ typedef struct {
             const char * username; /**< User name for PEAP authentication. */
             const char * ca_name;  /**< Name of the certificate authority (CA) certificate to use */
         } SecurityModeTlsVersionStrStr;
+        struct
+        {
+            int32_t security_mode;           /**< The current security mode. */
+            int32_t tls_version;             /**< TLS version to use */
+            int32_t ttls_inner_auth;         /**< Inner authentication method for EAP-TTLS. No automatic fallback is performed. */
+            const char * username;           /**< User name for PEAP authentication. */
+            const char * ca_name;            /**< Name of the certificate authority (CA) certificate to use */
+            const char * server_name;        /**< Expected DNS name in the RADIUS server certificate, empty if name matching is disabled */
+            const char * anonymous_identity; /**< Anonymous outer identity, empty when not configured */
+        } SecurityModeTlsVersionTtlsInnerAuthStrStrStrStr;
     } rsp;
 } uCxWifiStationGetSecurity_t;
 
@@ -198,8 +209,13 @@ typedef struct
 
 typedef struct
 {
-    const char * ssid; /**< SSID */
-    int32_t channel;   /**< channel */
+    const char * ssid;   /**< SSID */
+    int32_t channel;     /**< channel */
+    int32_t hidden_ssid; /**< Hide the SSID of the access point.
+                              0: The SSID is included in beacons and broadcast probe responses
+                              1: The SSID is left out. Stations must know the SSID to find and connect to the access
+                              point
+                              Left out: 0 (visible) */
 } uCxWifiApGetConnectionParams_t;
 
 typedef struct
@@ -336,6 +352,60 @@ int32_t uCxWifiStationSetSecurityPeap4(uCxHandle_t * puCxHandle, int32_t wlan_ha
  * @return                    0 on success, negative value on error.
  */
 int32_t uCxWifiStationSetSecurityPeap5(uCxHandle_t * puCxHandle, int32_t wlan_handle, uWifiTlsVersion_t tls_version, const char * peap_user, const char * peap_password, const char * ca_name);
+
+/**
+ * Set TTLS parameters atomically while the station configuration is inactive.
+ * Only TLS 1.2 is currently supported. No client certificate or key is needed.
+ * Omitting anonymous_identity or setting it to an empty string clears it;
+ * username is then used as the outer identity. The password is never read back.
+ * 
+ * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
+ * Output AT command:
+ * > AT+UWSSET=<wlan_handle>,<tls_version>,<ttls_inner_auth>,<username>,<password>,<ca_name>,<server_name>
+ *
+ * @param[in]  puCxHandle:      uCX API handle
+ * @param      wlan_handle:     Handle to use for Wi-Fi config and connection
+ * @param      tls_version:     TLS version. 1 selects TLS 1.2.
+ * @param      ttls_inner_auth: Inner authentication method for EAP-TTLS. No automatic fallback is performed.
+ * @param      username:        Inner authentication username, optionally including a realm.
+ * @param      password:        Inner authentication password.
+ * @param      ca_name:         Name of the certificate authority (CA) certificate to use
+ * @param      server_name:     Expected RADIUS server certificate DNS name. Empty disables name matching, but not CA
+ *                              verification.
+ * @return                      0 on success, negative value on error.
+ */
+int32_t uCxWifiStationSetSecurityEnterpriseTunneled7(uCxHandle_t * puCxHandle, int32_t wlan_handle, int32_t tls_version, uWifiTtlsInnerAuth_t ttls_inner_auth, const char * username, const char * password, const char * ca_name, const char * server_name);
+
+/**
+ * Set TTLS parameters atomically while the station configuration is inactive.
+ * Only TLS 1.2 is currently supported. No client certificate or key is needed.
+ * Omitting anonymous_identity or setting it to an empty string clears it;
+ * username is then used as the outer identity. The password is never read back.
+ * 
+ * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
+ * Output AT command:
+ * > AT+UWSSET=<wlan_handle>,<tls_version>,<ttls_inner_auth>,<username>,<password>,<ca_name>,<server_name>,<anonymous_ident
+ * ity>
+ *
+ * @param[in]  puCxHandle:         uCX API handle
+ * @param      wlan_handle:        Handle to use for Wi-Fi config and connection
+ * @param      tls_version:        TLS version. 1 selects TLS 1.2.
+ * @param      ttls_inner_auth:    Inner authentication method for EAP-TTLS. No automatic fallback is performed.
+ * @param      username:           Inner authentication username, optionally including a realm.
+ * @param      password:           Inner authentication password.
+ * @param      ca_name:            Name of the certificate authority (CA) certificate to use
+ * @param      server_name:        Expected RADIUS server certificate DNS name. Empty disables name matching, but not CA
+ *                                 verification.
+ * @param      anonymous_identity: Optional outer identity. Empty means use the inner username.
+ * @return                         0 on success, negative value on error.
+ */
+int32_t uCxWifiStationSetSecurityEnterpriseTunneled8(uCxHandle_t * puCxHandle, int32_t wlan_handle, int32_t tls_version, uWifiTtlsInnerAuth_t ttls_inner_auth, const char * username, const char * password, const char * ca_name, const char * server_name, const char * anonymous_identity);
 
 /**
  * Set WPA connection parameters to use
@@ -849,6 +919,27 @@ int32_t uCxWifiApSetConnectionParams1(uCxHandle_t * puCxHandle, const char * ssi
  * @return                 0 on success, negative value on error.
  */
 int32_t uCxWifiApSetConnectionParams2(uCxHandle_t * puCxHandle, const char * ssid, uWifiChannel_t channel);
+
+/**
+ * Sets connection parameters for the AP configuration
+ * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
+ * Output AT command:
+ * > AT+UWAPCP=<ssid>,<channel>,<hidden_ssid>
+ *
+ * @param[in]  puCxHandle:  uCX API handle
+ * @param      ssid:        SSID
+ * @param      channel:     channel
+ * @param      hidden_ssid: Hide the SSID of the access point.
+ *                          0: The SSID is included in beacons and broadcast probe responses
+ *                          1: The SSID is left out. Stations must know the SSID to find and connect to the access
+ *                          point
+ *                          Left out: 0 (visible)
+ * @return                  0 on success, negative value on error.
+ */
+int32_t uCxWifiApSetConnectionParams3(uCxHandle_t * puCxHandle, const char * ssid, uWifiChannel_t channel, int32_t hidden_ssid);
 
 /**
  * Read the current connection parameters

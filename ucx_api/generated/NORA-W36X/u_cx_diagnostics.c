@@ -78,7 +78,7 @@ void uCxDiagnosticsRegisterPingResponse(uCxHandle_t * puCxHandle, uUEDGP_t callb
     puCxHandle->callbacks.UEDGP = callback;
 }
 
-void uCxDiagnosticsRegisterIperfOutput(uCxHandle_t * puCxHandle, uUEDGI_t callback)
+void uCxDiagnosticsRegisterIperfComplete(uCxHandle_t * puCxHandle, uUEDGIC_t callback)
 {
-    puCxHandle->callbacks.UEDGI = callback;
+    puCxHandle->callbacks.UEDGIC = callback;
 }

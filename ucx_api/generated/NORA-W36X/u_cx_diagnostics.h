@@ -79,6 +79,17 @@ int32_t uCxDiagnosticsPingStop(uCxHandle_t * puCxHandle);
 /**
  * Start/stop IPERF 2 server/client
  * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
+ * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>
  *
@@ -92,6 +103,17 @@ int32_t uCxDiagnosticsIperf2(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
 /**
  * Start/stop IPERF 2 server/client
  * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
+ * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>,<role>,<port>,<report_interval>
  *
@@ -99,14 +121,25 @@ int32_t uCxDiagnosticsIperf2(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
  * @param      iperf_action:    Action
  * @param      protocol_type:   IP protocol
  * @param      role:            Role
- * @param      port:            Port
- * @param      report_interval: Report interval
+ * @param      port:            Port. 0 selects 5001.
+ * @param      report_interval: Interval reports are not supported, ignored.
  * @return                      0 on success, negative value on error.
  */
 int32_t uCxDiagnosticsIperf5(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_action, uDiagProtocolType_t protocol_type, uDiagRole_t role, int32_t port, int32_t report_interval);
 
 /**
  * Start/stop IPERF 2 server/client
+ * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
  * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>,<role>,<port>,<report_interval>,<time_boundary>,<ip_addr>
@@ -115,9 +148,9 @@ int32_t uCxDiagnosticsIperf5(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
  * @param      iperf_action:    Action
  * @param      protocol_type:   IP protocol
  * @param      role:            Role
- * @param      port:            Port
- * @param      report_interval: Report interval
- * @param      time_boundary:   Time boundary. Client only. Ignored if role is server
+ * @param      port:            Port. 0 selects 5001.
+ * @param      report_interval: Interval reports are not supported, ignored.
+ * @param      time_boundary:   Test time in seconds, 0 for 10 seconds. Client only. Ignored if role is server
  * @param      ip_addr:         IP address to connect to. Client only. Ignored if role is server
  * @return                      0 on success, negative value on error.
  */
@@ -126,6 +159,17 @@ int32_t uCxDiagnosticsIperf7(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
 /**
  * Start/stop IPERF 2 server/client
  * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
+ * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>,<role>,<port>,<report_interval>,<time_boundary>,<ip_addr>,<length>
  *
@@ -133,9 +177,9 @@ int32_t uCxDiagnosticsIperf7(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
  * @param      iperf_action:    Action
  * @param      protocol_type:   IP protocol
  * @param      role:            Role
- * @param      port:            Port
- * @param      report_interval: Report interval
- * @param      time_boundary:   Time boundary. Client only. Ignored if role is server
+ * @param      port:            Port. 0 selects 5001.
+ * @param      report_interval: Interval reports are not supported, ignored.
+ * @param      time_boundary:   Test time in seconds, 0 for 10 seconds. Client only. Ignored if role is server
  * @param      ip_addr:         IP address to connect to. Client only. Ignored if role is server
  * @param      length:          Size of packets.
  * @return                      0 on success, negative value on error.
@@ -145,6 +189,17 @@ int32_t uCxDiagnosticsIperf8(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
 /**
  * Start/stop IPERF 2 server/client
  * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
+ * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>,<role>,<port>,<report_interval>,<time_boundary>,<ip_addr>,<length>,<bandwidth>
  *
@@ -152,18 +207,29 @@ int32_t uCxDiagnosticsIperf8(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
  * @param      iperf_action:    Action
  * @param      protocol_type:   IP protocol
  * @param      role:            Role
- * @param      port:            Port
- * @param      report_interval: Report interval
- * @param      time_boundary:   Time boundary. Client only. Ignored if role is server
+ * @param      port:            Port. 0 selects 5001.
+ * @param      report_interval: Interval reports are not supported, ignored.
+ * @param      time_boundary:   Test time in seconds, 0 for 10 seconds. Client only. Ignored if role is server
  * @param      ip_addr:         IP address to connect to. Client only. Ignored if role is server
  * @param      length:          Size of packets.
- * @param      bandwidth:       Bandwidth to be used for UDP
+ * @param      bandwidth:       Bandwidth to be used for UDP. Not supported, ignored.
  * @return                      0 on success, negative value on error.
  */
 int32_t uCxDiagnosticsIperf9(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_action, uDiagProtocolType_t protocol_type, uDiagRole_t role, int32_t port, int32_t report_interval, int32_t time_boundary, uSockIpAddress_t * ip_addr, int32_t length, int32_t bandwidth);
 
 /**
  * Start/stop IPERF 2 server/client
+ * 
+ * Notes:
+ * - The peer must run iperf 2; iperf 3 is not compatible.
+ * - Supported: TCP client, TCP server and UDP server. Up to 4 streams can run at the same time.
+ * - Not supported: UDP client and bidirectional tests. Starting them returns ERROR. Peer options that need a connection
+ * back from the module, such as -d and -r, are not supported either.
+ * - Servers listen on IPv4 only. A server handles one client connection or one UDP stream, then stops.
+ * - The UDP server does not measure lost datagrams, out-of-order datagrams or jitter, and reports them as zero.
+ * - +UEDGIC is sent when each stream ends. KBytes are 1024 bytes and Kbits/s are 1000 bits/s. There are no interval
+ * reports.
+ * - Stop ends all running streams.
  * 
  * Output AT command:
  * > AT+UDGI=<iperf_action>,<protocol_type>,<role>,<port>,<report_interval>,<time_boundary>,<ip_addr>,<length>,<bandwidth>,
@@ -173,12 +239,12 @@ int32_t uCxDiagnosticsIperf9(uCxHandle_t * puCxHandle, uDiagIperfAction_t iperf_
  * @param      iperf_action:    Action
  * @param      protocol_type:   IP protocol
  * @param      role:            Role
- * @param      port:            Port
- * @param      report_interval: Report interval
- * @param      time_boundary:   Time boundary. Client only. Ignored if role is server
+ * @param      port:            Port. 0 selects 5001.
+ * @param      report_interval: Interval reports are not supported, ignored.
+ * @param      time_boundary:   Test time in seconds, 0 for 10 seconds. Client only. Ignored if role is server
  * @param      ip_addr:         IP address to connect to. Client only. Ignored if role is server
  * @param      length:          Size of packets.
- * @param      bandwidth:       Bandwidth to be used for UDP
+ * @param      bandwidth:       Bandwidth to be used for UDP. Not supported, ignored.
  * @param      bidirectional:   Bidirectional flag. Client only. Ignored if role is server
  * @return                      0 on success, negative value on error.
  */
@@ -205,14 +271,15 @@ void uCxDiagnosticsRegisterPingComplete(uCxHandle_t * puCxHandle, uUEDGPC_t call
 void uCxDiagnosticsRegisterPingResponse(uCxHandle_t * puCxHandle, uUEDGP_t callback);
 
 /**
- * Register IperfOutput event callback
+ * Register IperfComplete event callback
  * 
- * Event is sent out for all output string send by iperf tool
+ * Event is sent out with a summary of the results when an iperf client or server
+ * stream ends.
  *
  * @param[in]  puCxHandle: uCX API handle
  * @param      callback:   callback to register. Set to NULL to unregister.
  */
-void uCxDiagnosticsRegisterIperfOutput(uCxHandle_t * puCxHandle, uUEDGI_t callback);
+void uCxDiagnosticsRegisterIperfComplete(uCxHandle_t * puCxHandle, uUEDGIC_t callback);
 
 
 #ifdef __cplusplus
