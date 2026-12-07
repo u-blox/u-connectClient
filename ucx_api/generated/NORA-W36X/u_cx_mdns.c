@@ -144,3 +144,8 @@ void uCxMdnsRegisterMdnsDown(uCxHandle_t * puCxHandle, uUEMDD_t callback)
 {
     puCxHandle->callbacks.UEMDD = callback;
 }
+
+void uCxMdnsRegisterMdnsConflictDetected(uCxHandle_t * puCxHandle, uUEMDCD_t callback)
+{
+    puCxHandle->callbacks.UEMDCD = callback;
+}

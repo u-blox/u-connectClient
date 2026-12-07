@@ -14,6 +14,28 @@
 #include "u_cx_at_client.h"
 #include "u_cx_http.h"
 
+int32_t uCxHttpSetFollowRedirect(uCxHandle_t * puCxHandle, uEnabled_t enabled)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UHTCFRE=", "d", enabled, U_CX_AT_UTIL_PARAM_LAST);
+}
+
+int32_t uCxHttpGetFollowRedirect(uCxHandle_t * puCxHandle, uEnabled_t * pEnabled)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    int32_t ret;
+    uCxAtClientCmdBeginF(pAtClient, "AT+UHTCFRE?", "", U_CX_AT_UTIL_PARAM_LAST);
+    ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UHTCFRE:", NULL, NULL, "d", pEnabled, U_CX_AT_UTIL_PARAM_LAST);
+    {
+        // Always call uCxAtClientCmdEnd() even if any previous function failed
+        int32_t endRet = uCxAtClientCmdEnd(pAtClient);
+        if (ret >= 0) {
+            ret = endRet;
+        }
+    }
+    return ret;
+}
+
 int32_t uCxHttpSetConnectionParams2(uCxHandle_t * puCxHandle, int32_t session_id, const char * host)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
@@ -77,13 +99,13 @@ bool uCxHttpGetHeader2Begin(uCxHandle_t * puCxHandle, int32_t session_id, int32_
     return ret >= 0;
 }
 
-int32_t uCxHttpGetBody(uCxHandle_t * puCxHandle, int32_t session_id, int32_t data_length, uint8_t * pDataBuf, int32_t * pMoreToRead)
+int32_t uCxHttpGetBody(uCxHandle_t * puCxHandle, int32_t session_id, int32_t binary_body_length, uint8_t * pDataBuf, int32_t * pMoreToRead)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
     uint8_t *pBinBuffer = pDataBuf;
-    uint16_t binBufferLen = (uint16_t)data_length;
+    uint16_t binBufferLen = (uint16_t)binary_body_length;
     int32_t ret;
-    uCxAtClientCmdBeginF(pAtClient, "AT+UHTCGBB=", "dd", session_id, data_length, U_CX_AT_UTIL_PARAM_LAST);
+    uCxAtClientCmdBeginF(pAtClient, "AT+UHTCGBB=", "dd", session_id, binary_body_length, U_CX_AT_UTIL_PARAM_LAST);
     ret = uCxAtClientCmdGetRspParamsF(pAtClient, "+UHTCGBB:", pBinBuffer, &binBufferLen, "-d", pMoreToRead, U_CX_AT_UTIL_PARAM_LAST);
     {
         // Always call uCxAtClientCmdEnd() even if any previous function failed
