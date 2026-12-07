@@ -58,7 +58,7 @@ static void urcCallback(struct uCxAtClient *pClient, void *pTag, char *pLine, si
     if (uCxChannelSoundingInitiatorUrc(puCxHandle, pLine, pParams, pBinaryData, binaryDataLen)) {
         return;
     }
-    uCxUrcParse(puCxHandle, pLine, pParams, paramLen);
+    uCxUrcParse(puCxHandle, pLine, pParams, paramLen, pBinaryData, binaryDataLen);
 }
 
 /* ----------------------------------------------------------------
