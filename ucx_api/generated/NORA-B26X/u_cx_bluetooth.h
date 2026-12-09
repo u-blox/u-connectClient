@@ -1100,6 +1100,9 @@ int32_t uCxBluetoothGetPreferredRxPhy(uCxHandle_t * puCxHandle, int32_t * pPrefe
 /**
  * Configure advertisement parameters for legacy advertisements
  * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
  * Output AT command:
  * > AT+UBTALS=<advertisement_interval_minimum>,<advertisement_interval_maximum>
  *
@@ -1129,6 +1132,9 @@ int32_t uCxBluetoothGetLegacyAdvertisementConfig(uCxHandle_t * puCxHandle, uCxBt
 /**
  * Write scan interval.
  * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
  * Output AT command:
  * > AT+UBTSS0=<scan_interval>
  *
@@ -1156,6 +1162,9 @@ int32_t uCxBluetoothGetScanInterval(uCxHandle_t * puCxHandle, int32_t * pScanInt
 
 /**
  * Write scan window.
+ * 
+ * Notes:
+ * Can be stored using AT&W.
  * 
  * Output AT command:
  * > AT+UBTSS1=<scan_window>
@@ -1237,6 +1246,57 @@ int32_t uCxBluetoothSetIoCapabilities(uCxHandle_t * puCxHandle, uBtIoCap_t io_ca
  * @return                 0 on success, negative value on error.
  */
 int32_t uCxBluetoothGetIoCapabilities(uCxHandle_t * puCxHandle, uBtIoCap_t * pIoCap);
+
+/**
+ * Set random or fixed passkey mode. The passkey is required when
+ * the passkey mode is fixed and not allowed when the passkey mode
+ * is random. The passkey is write-only and is never returned.
+ * 
+ * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
+ * Output AT command:
+ * > AT+UBTFPK=<passkey_mode>
+ *
+ * @param[in]  puCxHandle:   uCX API handle
+ * @param      passkey_mode: 
+ * @return                   0 on success, negative value on error.
+ */
+int32_t uCxBluetoothSetFixedPasskey1(uCxHandle_t * puCxHandle, uBtPasskeyMode_t passkey_mode);
+
+/**
+ * Set random or fixed passkey mode. The passkey is required when
+ * the passkey mode is fixed and not allowed when the passkey mode
+ * is random. The passkey is write-only and is never returned.
+ * 
+ * 
+ * Notes:
+ * Can be stored using AT&W.
+ * 
+ * Output AT command:
+ * > AT+UBTFPK=<passkey_mode>,<passkey>
+ *
+ * @param[in]  puCxHandle:   uCX API handle
+ * @param      passkey_mode: 
+ * @param      passkey:      Fixed passkey, valid from 0 to 999999. Required when the passkey
+ *                           mode is fixed, not allowed when the passkey mode is random.
+ *                           Write-only; it is never returned.
+ * @return                   0 on success, negative value on error.
+ */
+int32_t uCxBluetoothSetFixedPasskey2(uCxHandle_t * puCxHandle, uBtPasskeyMode_t passkey_mode, int32_t passkey);
+
+/**
+ * Read the passkey mode. The passkey is not returned.
+ * 
+ * Output AT command:
+ * > AT+UBTFPK?
+ *
+ * @param[in]  puCxHandle:   uCX API handle
+ * @param[out] pPasskeyMode: 
+ * @return                   0 on success, negative value on error.
+ */
+int32_t uCxBluetoothGetFixedPasskey(uCxHandle_t * puCxHandle, uBtPasskeyMode_t * pPasskeyMode);
 
 /**
  * Writes the security mode

@@ -110,8 +110,8 @@ typedef enum
                                                   Time = status_val * 1.25 ms
                                                   Time range: 7.5 ms to 4000 ms */
     U_BT_PROP_ID_PERIPHERAL_LATENCY = 1,    /**< Peripheral latency for the connection in number of connection events. Range: 0 to 499 */
-    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connections. Range: 100 ms to 32000 ms */
-    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connections. */
+    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connection. Range: 100 ms to 32000 ms */
+    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connection. */
     U_BT_PROP_ID_PDU_TX_PAYLOAD_LENGTH = 4, /**< Data Channel TX PDU Payload Length. */
     U_BT_PROP_ID_PDU_RX_PAYLOAD_LENGTH = 5, /**< Data Channel RX PDU Payload Length. */
     U_BT_PROP_ID_DATA_LENGTH_EXTENSION = 6, /**< Data Length Extension state. 0: Data Length Extension Off \ 1: Data Length Extension On */
@@ -159,6 +159,12 @@ typedef enum
     U_BT_IO_CAP_KEYBOARD_ONLY = 3,   /**< Set I/O Capabilities to Keyboard Only. */
     U_BT_IO_CAP_KEYBOARD_DISPLAY = 4 /**< Set I/O Capabilities to Keyboard Display. */
 } uBtIoCap_t;
+
+typedef enum
+{
+    U_BT_PASSKEY_MODE_RANDOM,   /**< Use a random passkey for each pairing. */
+    U_BT_PASSKEY_MODE_FIXED = 1 /**< Use the configured fixed passkey. */
+} uBtPasskeyMode_t;
 
 typedef enum
 {

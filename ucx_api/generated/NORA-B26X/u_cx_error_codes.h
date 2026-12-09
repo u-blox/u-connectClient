@@ -43,10 +43,10 @@ extern "C" {
 #define U_ERROR_COMMON_LIMIT_REACHED (-17)
 #define U_ERROR_COMMON_ALREADY_CREATED (-18)
 #define U_ERROR_COMMON_END_OF_TRANSMISSION (-19)
-#define U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION (-19)
 #define U_ERROR_COMMON_NOT_CONFIGURED (-20)
 #define U_ERROR_COMMON_INVALID_RESPONSE (-21)
 #define U_ERROR_COMMON_UNKNOWN (-22)
+#define U_ERROR_COMMON_REMOTE_CANCELLED_TRANSMISSION (-23)
 
 /* ------------------------------------------------------------
  * AT Error Codes
@@ -73,6 +73,7 @@ extern "C" {
 #define U_AT_STATUS_INVALID_CHARACTER (-49)
 #define U_AT_STATUS_INVALID_INT_LIST_ARG (-50)
 #define U_AT_STATUS_INVALID_INT_LIST_LENGTH (-51)
+#define U_AT_STATUS_INVALID_MODULE_PIN_ARG (-52)
 
 /* ------------------------------------------------------------
  * Wi-Fi Error Codes
