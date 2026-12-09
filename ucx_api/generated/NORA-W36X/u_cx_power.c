@@ -26,6 +26,12 @@ int32_t uCxPowerDeepSleep(uCxHandle_t * puCxHandle, uPowerWakeupMode_t wakeup_mo
     return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UPMDS=", "d", wakeup_mode, U_CX_AT_UTIL_PARAM_LAST);
 }
 
+int32_t uCxPowerSleep(uCxHandle_t * puCxHandle)
+{
+    uCxAtClient_t *pAtClient = puCxHandle->pAtClient;
+    return uCxAtClientExecSimpleCmdF(pAtClient, "AT+UPMS", "", U_CX_AT_UTIL_PARAM_LAST);
+}
+
 int32_t uCxPowerSetPowerSaveLevel(uCxHandle_t * puCxHandle, int32_t level)
 {
     uCxAtClient_t *pAtClient = puCxHandle->pAtClient;

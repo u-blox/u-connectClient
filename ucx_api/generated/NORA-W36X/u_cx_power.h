@@ -56,6 +56,20 @@ int32_t uCxPowerDeepSleepWithGpioWakeup(uCxHandle_t * puCxHandle);
 int32_t uCxPowerDeepSleep(uCxHandle_t * puCxHandle, uPowerWakeupMode_t wakeup_mode);
 
 /**
+ * Enters sleep mode. During this mode connection will be kept and the host continues to receive events from the module,
+ * but the module will not respond to any AT commands.
+ * On connection event, module will wake up, send URC, and go back to sleep.
+ * To exit sleep mode, pull WAKE_UP GPIO low or send a character on the UART and wait 50ms.
+ * 
+ * Output AT command:
+ * > AT+UPMS
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxPowerSleep(uCxHandle_t * puCxHandle);
+
+/**
  * Set Power Save Level.
  * 
  * Output AT command:

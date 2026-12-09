@@ -79,6 +79,30 @@ typedef struct
  * ---------------------------------------------------------- */
 
 /**
+ * Set automatic redirect following.
+ * 
+ * Output AT command:
+ * > AT+UHTCFRE=<enabled>
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param      enabled:    
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxHttpSetFollowRedirect(uCxHandle_t * puCxHandle, uEnabled_t enabled);
+
+/**
+ * Read automatic redirect following.
+ * 
+ * Output AT command:
+ * > AT+UHTCFRE?
+ *
+ * @param[in]  puCxHandle: uCX API handle
+ * @param[out] pEnabled:   
+ * @return                 0 on success, negative value on error.
+ */
+int32_t uCxHttpGetFollowRedirect(uCxHandle_t * puCxHandle, uEnabled_t * pEnabled);
+
+/**
  * Set the HTTP connection parameters.
  * 
  * Output AT command:
@@ -166,6 +190,7 @@ bool uCxHttpGetTLSBegin(uCxHandle_t * puCxHandle, int32_t session_id, uCxHttpGet
 
 /**
  * Disconnects the HTTP session identified by `<session_id>`.
+ * Also cancels a redirect that is being followed.
  * 
  * Output AT command:
  * > AT+UHTCDC=<session_id>
@@ -218,16 +243,16 @@ bool uCxHttpGetHeader2Begin(uCxHandle_t * puCxHandle, int32_t session_id, int32_
  * The total length of the body may be found in the Content-Length field of the header.
  * 
  * Output AT command:
- * > AT+UHTCGBB=<session_id>,<data_length>
+ * > AT+UHTCGBB=<session_id>,<binary_body_length>
  *
- * @param[in]  puCxHandle:  uCX API handle
- * @param      session_id:  Unique http session identifier. Currently only one session is supported, 0.
- * @param      data_length: Length of the data to be read
- * @param[out] pDataBuf:    Output data buffer
- * @param[out] pMoreToRead: Indicates if there is more data to be read.
- * @return                  Number of bytes read or negative value on error.
+ * @param[in]  puCxHandle:         uCX API handle
+ * @param      session_id:         Unique http session identifier. Currently only one session is supported, 0.
+ * @param      binary_body_length: Maximum number of binary body bytes to read
+ * @param[out] pDataBuf:           Output data buffer
+ * @param[out] pMoreToRead:        Indicates if there is more data to be read.
+ * @return                         Number of bytes read or negative value on error.
  */
-int32_t uCxHttpGetBody(uCxHandle_t * puCxHandle, int32_t session_id, int32_t data_length, uint8_t * pDataBuf, int32_t * pMoreToRead);
+int32_t uCxHttpGetBody(uCxHandle_t * puCxHandle, int32_t session_id, int32_t binary_body_length, uint8_t * pDataBuf, int32_t * pMoreToRead);
 
 /**
  * Add a custom header field to the current request. Using this will override any custom header set by {ref:AT+UHTCRHSC}.
@@ -446,7 +471,8 @@ void uCxHttpRegisterDisconnect(uCxHandle_t * puCxHandle, uUEHTCDC_t callback);
 /**
  * Register RequestStatus event callback
  * 
- * Response status from the latest HTTP request.
+ * Response status from the latest HTTP request. For an automatically
+ * followed redirect chain, this reports only the final response.
  *
  * @param[in]  puCxHandle: uCX API handle
  * @param      callback:   callback to register. Set to NULL to unregister.

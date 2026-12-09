@@ -111,8 +111,8 @@ typedef enum
                                                   Time = status_val * 1.25 ms
                                                   Time range: 7.5 ms to 4000 ms */
     U_BT_PROP_ID_PERIPHERAL_LATENCY = 1,    /**< Peripheral latency for the connection in number of connection events. Range: 0 to 499 */
-    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connections. Range: 100 ms to 32000 ms */
-    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connections. */
+    U_BT_PROP_ID_SUPERVISION_TIMEOUT = 2,   /**< Supervision timeout (in ms) for this connection. Range: 100 ms to 32000 ms */
+    U_BT_PROP_ID_MTU_SIZE = 3,              /**< MTU size for this connection. */
     U_BT_PROP_ID_PDU_TX_PAYLOAD_LENGTH = 4, /**< Data Channel TX PDU Payload Length. */
     U_BT_PROP_ID_PDU_RX_PAYLOAD_LENGTH = 5, /**< Data Channel RX PDU Payload Length. */
     U_BT_PROP_ID_DATA_LENGTH_EXTENSION = 6, /**< Data Length Extension state. 0: Data Length Extension Off \ 1: Data Length Extension On */
@@ -154,6 +154,12 @@ typedef enum
     U_BT_IO_CAP_KEYBOARD_ONLY = 3,   /**< Set I/O Capabilities to Keyboard Only. */
     U_BT_IO_CAP_KEYBOARD_DISPLAY = 4 /**< Set I/O Capabilities to Keyboard Display. */
 } uBtIoCap_t;
+
+typedef enum
+{
+    U_BT_PASSKEY_MODE_RANDOM,   /**< Use a random passkey for each pairing. */
+    U_BT_PASSKEY_MODE_FIXED = 1 /**< Use the configured fixed passkey. */
+} uBtPasskeyMode_t;
 
 typedef enum
 {
@@ -246,10 +252,11 @@ typedef enum
 
 typedef enum
 {
-    U_WIFI_SECURITY_MODE_OPEN,    /**< Open security */
-    U_WIFI_SECURITY_MODE_WPA = 1, /**< WPA security */
-    U_WIFI_SECURITY_MODE_EAP = 2, /**< EAP-TLS security */
-    U_WIFI_SECURITY_MODE_PEAP = 3 /**< PEAP security */
+    U_WIFI_SECURITY_MODE_OPEN,     /**< Open security */
+    U_WIFI_SECURITY_MODE_WPA = 1,  /**< WPA security */
+    U_WIFI_SECURITY_MODE_EAP = 2,  /**< EAP-TLS security */
+    U_WIFI_SECURITY_MODE_PEAP = 3, /**< PEAP security */
+    U_WIFI_SECURITY_MODE_TTLS = 4  /**< EAP-TTLS security */
 } uWifiSecurityMode_t;
 
 typedef enum
@@ -257,6 +264,12 @@ typedef enum
     U_WIFI_WPA_THRESHOLD_WPA2,    /**< Only connect to access points that support WPA2 or up */
     U_WIFI_WPA_THRESHOLD_WPA3 = 1 /**< Only connect to access points that support WPA3 */
 } uWifiWpaThreshold_t;
+
+typedef enum
+{
+    U_WIFI_TTLS_INNER_AUTH_MSCHAPV2, /**< MSCHAPv2 */
+    U_WIFI_TTLS_INNER_AUTH_PAP = 1   /**< PAP */
+} uWifiTtlsInnerAuth_t;
 
 typedef enum
 {
@@ -573,11 +586,7 @@ typedef enum
 typedef enum
 {
     U_DIAG_BIDIRECTIONAL_OFF,   /**< Off */
-    U_DIAG_BIDIRECTIONAL_ON = 1 /**< On
-                                     When starting bidirectional TCP test, start a server on both tester and DUT, then start a
-                                     client with bidirectional flag on the DUT.
-                                     If doing bidirectional UDP test, start a server on both DUT and tester and then start a
-                                     client with a bidirectional flag on both. */
+    U_DIAG_BIDIRECTIONAL_ON = 1 /**< On. Not supported, the command returns ERROR. */
 } uDiagBidirectional_t;
 
 typedef enum
@@ -601,9 +610,21 @@ typedef enum
 
 typedef enum
 {
+    U_MDNS_CONFLICT_TYPE_HOSTNAME,        /**< Hostname conflict */
+    U_MDNS_CONFLICT_TYPE_SERVICE_NAME = 1 /**< Service instance name conflict */
+} uMdnsConflictType_t;
+
+typedef enum
+{
     U_DIAG_PING_RESPONSE_FALSE,   /**< Ping failed. */
     U_DIAG_PING_RESPONSE_TRUE = 1 /**< Ping succeeded. */
 } uDiagPingResponse_t;
+
+typedef enum
+{
+    U_DIAG_IPERF_STATUS_SUCCESS,   /**< The stream completed. */
+    U_DIAG_IPERF_STATUS_FAILED = 1 /**< The stream could not be set up or failed during the transfer. */
+} uDiagIperfStatus_t;
 
 /* ------------------------------------------------------------
  * CALLBACK TYPES
@@ -649,7 +670,7 @@ typedef void (*uUESODSF_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, 
 typedef void (*uUESODB_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, const uint8_t *pBinaryData, size_t binaryDataLen);
 typedef void (*uUESODBF_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t remote_port, const uint8_t *pBinaryData, size_t binaryDataLen);
 typedef void (*uUESOCL_t)(struct uCxHandle *puCxHandle, int32_t socket_handle);
-typedef void (*uUESOIC_t)(struct uCxHandle *puCxHandle, int32_t socket_handle, uSockIpAddress_t *remote_ip, int32_t listening_socket_handle);
+typedef void (*uUESOIC_t)(struct uCxHandle *puCxHandle, int32_t listening_socket_handle, uSockIpAddress_t *remote_ip, int32_t socket_handle);
 typedef void (*uUEMQC_t)(struct uCxHandle *puCxHandle, int32_t mqtt_id);
 typedef void (*uUEMQDC_t)(struct uCxHandle *puCxHandle, int32_t mqtt_id, int32_t disconnect_reason);
 typedef void (*uUEMQDA_t)(struct uCxHandle *puCxHandle, int32_t mqtt_id, int32_t message_len);
@@ -660,9 +681,10 @@ typedef void (*uUEHTCDC_t)(struct uCxHandle *puCxHandle, int32_t session_id);
 typedef void (*uUEHTCRS_t)(struct uCxHandle *puCxHandle, int32_t session_id, int32_t status_code, const char * description);
 typedef void (*uUEMDU_t)(struct uCxHandle *puCxHandle);
 typedef void (*uUEMDD_t)(struct uCxHandle *puCxHandle);
+typedef void (*uUEMDCD_t)(struct uCxHandle *puCxHandle, uMdnsConflictType_t conflict_type, const char * previous_name, const char * new_name);
 typedef void (*uUEDGPC_t)(struct uCxHandle *puCxHandle, int32_t transmitted_packets, int32_t received_packets, int32_t packet_loss_rate, int32_t avg_response_time);
 typedef void (*uUEDGP_t)(struct uCxHandle *puCxHandle, uDiagPingResponse_t ping_response, int32_t response_time);
-typedef void (*uUEDGI_t)(struct uCxHandle *puCxHandle, const char * iperf_output);
+typedef void (*uUEDGIC_t)(struct uCxHandle *puCxHandle, uDiagProtocolType_t protocol_type, uDiagRole_t role, uDiagIperfStatus_t iperf_status, int32_t transferred, int32_t duration, int32_t throughput);
 
 /* ------------------------------------------------------------
  * INTERNAL CALLBACK STRUCT
@@ -720,9 +742,10 @@ typedef struct
     uUEHTCRS_t UEHTCRS;
     uUEMDU_t UEMDU;
     uUEMDD_t UEMDD;
+    uUEMDCD_t UEMDCD;
     uUEDGPC_t UEDGPC;
     uUEDGP_t UEDGP;
-    uUEDGI_t UEDGI;
+    uUEDGIC_t UEDGIC;
 } uUrcCallbacks;
 #ifdef __cplusplus
 }
