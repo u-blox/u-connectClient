@@ -35,6 +35,11 @@
  * COMPILE-TIME MACROS
  * -------------------------------------------------------------- */
 
+#ifndef U_CX_XMODEM_WINDOW_SUPPORT
+/** Set to 1 for uCxXmodemSendCli(), windowed XMODEM through the bootloader CLI. */
+# define U_CX_XMODEM_WINDOW_SUPPORT 0
+#endif
+
 /* ----------------------------------------------------------------
  * TYPES
  * -------------------------------------------------------------- */
@@ -123,6 +128,32 @@ int32_t uCxXmodemSend(uCxXmodemConfig_t *pConfig,
                       uCxXmodemDataCallback_t dataCallback,
                       uCxXmodemProgressCallback_t progressCallback,
                       void *pUserData);
+
+#if U_CX_XMODEM_WINDOW_SUPPORT
+/**
+ * @brief Send data through the command line interface of the bootloader
+ *
+ * Call it after AT+USYBL, with the UART opened at the baud rate and flow
+ * control given to it. The transfer is windowed XMODEM-1K ('w'), or
+ * XMODEM-1K ('x') if the bootloader does not support it. The module then
+ * restarts into the new firmware. The windowed transfer does not wait for
+ * each ACK, which can make the update considerably faster, see
+ * docs/WINDOWED_XMODEM.md.
+ *
+ * @param[in] pConfig           XMODEM configuration
+ * @param     dataLen           Total length of data to transfer in bytes
+ * @param     dataCallback      Callback to retrieve data blocks, also called
+ *                              again for earlier offsets when frames are resent
+ * @param     progressCallback  Optional progress callback (NULL to disable)
+ * @param     pUserData         User data pointer passed to callbacks
+ * @return                      0 on success, negative error code on failure
+ */
+int32_t uCxXmodemSendCli(uCxXmodemConfig_t *pConfig,
+                         size_t dataLen,
+                         uCxXmodemDataCallback_t dataCallback,
+                         uCxXmodemProgressCallback_t progressCallback,
+                         void *pUserData);
+#endif // U_CX_XMODEM_WINDOW_SUPPORT
 
 #if U_CX_XMODEM_FILE_SUPPORT
 /**

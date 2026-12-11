@@ -46,6 +46,8 @@
       - TEST
     :test_u_cx_at_client_no_urc_queue:
       - U_CX_USE_URC_QUEUE=0
+    :test_u_cx_xmodem_window:
+      - U_CX_XMODEM_WINDOW_SUPPORT=1
 
 :cmock:
   :mock_prefix: mock_
@@ -125,6 +127,9 @@
         - -fno-omit-frame-pointer
         - -O1
         - -Wno-clobbered
+      # Variables only used by the logs, which tests compile out
+      :test_u_cx_xmodem_window:
+        - -Wno-unused-variable
     :link:
       :*:
         - -fsanitize=address

@@ -18,13 +18,15 @@
  * @brief Example of how to perform firmware upgrade using XMODEM
  *
  * This example demonstrates upgrading module firmware using the
- * AT+USYFWUS command followed by XMODEM protocol transfer.
+ * AT+USYFWUS command followed by XMODEM protocol transfer, or with
+ * U_CX_XMODEM_WINDOW_SUPPORT AT+USYBL and windowed XMODEM through the
+ * bootloader command line interface.
  *
  * Execute with following args:
- * fw_upgrade_example <firmware_file> [uart_device]
+ * fw_upgrade_example <firmware_file> [uart_device] [baud_rate]
  *
  * The uart_device argument is optional and defaults to U_EXAMPLE_UART
- * from config.local.h.
+ * from config.local.h, the baud_rate of the transfer to FW_UPGRADE_BAUD.
  */
 
 #include <stdio.h>
@@ -131,11 +133,17 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             printf("fw_upgrade_example\n\n");
             printf("Example of how to perform firmware upgrade using XMODEM.\n"
+#if U_CX_XMODEM_WINDOW_SUPPORT
+                   "Transfers a firmware file to the module using AT+USYBL and\n"
+                   "windowed XMODEM through the bootloader command line interface.\n\n");
+#else
                    "Transfers a firmware file to the module using AT+USYFWUS command.\n\n");
-            printf("Usage: fw_upgrade_example <firmware_file> [uart_device]\n\n");
+#endif
+            printf("Usage: fw_upgrade_example <firmware_file> [uart_device] [baud_rate]\n\n");
             printf("Arguments:\n");
             printf("  firmware_file  Path to firmware binary file (required)\n");
             printf("  uart_device    UART device (optional, defaults to U_EXAMPLE_UART)\n");
+            printf("  baud_rate      Transfer baud rate (optional, defaults to %d)\n", FW_UPGRADE_BAUD);
             return 0;
         }
     }
@@ -144,9 +152,10 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
     uCxHandle_t ucxHandle;
     const char *pUartDev = U_EXAMPLE_UART;
     const char *pFirmwareFile = NULL;
+    int32_t baudRate = FW_UPGRADE_BAUD;
 
     if (argc < 2) {
-        printf("Usage: %s <firmware_file> [uart_device]\n", argv[0]);
+        printf("Usage: %s <firmware_file> [uart_device] [baud_rate]\n", argv[0]);
         printf("Example: %s firmware.bin /dev/ttyUSB0\n", argv[0]);
         return -1;
     }
@@ -154,6 +163,15 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
     pFirmwareFile = argv[1];
     if (argc >= 3) {
         pUartDev = argv[2];
+    }
+    if (argc >= 4) {
+        char *pEnd;
+        long value = strtol(argv[3], &pEnd, 10);
+        if (pEnd == argv[3] || *pEnd != '\0' || value <= 0 || value > INT32_MAX) {
+            printf("ERROR: Invalid baud rate: %s\n", argv[3]);
+            return -1;
+        }
+        baudRate = (int32_t)value;
     }
 
     printf("===========================================\n");
@@ -205,9 +223,14 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
     printf("Starting firmware upgrade...\n");
 
     // Issue firmware update command to enter bootloader mode
-    result = uCxSystemStartSerialFirmwareUpdate2(&ucxHandle, FW_UPGRADE_BAUD, 1);
+#if U_CX_XMODEM_WINDOW_SUPPORT
+    // The bootloader CLI, for windowed XMODEM if the bootloader has it
+    result = uCxSystemStartBootLoader2(&ucxHandle, baudRate, 1);
+#else
+    result = uCxSystemStartSerialFirmwareUpdate2(&ucxHandle, baudRate, 1);
+#endif
     if (result != 0) {
-        printf("ERROR: AT+USYFWUS failed: %d\n", result);
+        printf("ERROR: Entering the bootloader failed: %d\n", result);
         uCxAtClientClose(pClient);
         uCxAtClientDeinit(pClient);
         fclose(pFile);
@@ -226,7 +249,7 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
     xmodemConfig.timeoutMs = FW_UPGRADE_TIMEOUT;
 
     // Open XMODEM UART at firmware upgrade baud rate
-    result = uCxXmodemOpen(&xmodemConfig, FW_UPGRADE_BAUD, true);
+    result = uCxXmodemOpen(&xmodemConfig, baudRate, true);
     if (result != 0) {
         printf("ERROR: Failed to open XMODEM UART: %d\n", result);
         uCxAtClientOpen(pClient, 115200, false);
@@ -242,8 +265,13 @@ int U_EXAMPLE_MAIN(int argc, char **argv)
 
     // Perform XMODEM transfer
     printf("Starting XMODEM transfer...\n");
+#if U_CX_XMODEM_WINDOW_SUPPORT
+    result = uCxXmodemSendCli(&xmodemConfig, fwCtx.fileSize,
+                              firmwareDataCallback, progressCallback, &fwCtx);
+#else
     result = uCxXmodemSend(&xmodemConfig, fwCtx.fileSize,
                           firmwareDataCallback, progressCallback, &fwCtx);
+#endif
 
     // Close XMODEM
     uCxXmodemClose(&xmodemConfig);
