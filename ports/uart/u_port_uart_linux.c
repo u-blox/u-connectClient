@@ -137,6 +137,12 @@ uPortUartHandle_t uPortUartOpen(const char *pDevice, int32_t baudRate, bool useF
         case 3000000:
             speed = B3000000;
             break;
+        case 3500000:
+            speed = B3500000;
+            break;
+        case 4000000:
+            speed = B4000000;
+            break;
         default:
             close(pHandle->fd);
             close(pHandle->wakeReadFd);
