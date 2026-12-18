@@ -192,9 +192,10 @@ This example demonstrates upgrading module firmware using the AT+USYFWUS command
 To run the firmware upgrade example:
 
 ```text
-> fw_upgrade_example <firmware_file> [device]
+> fw_upgrade_example <firmware_file> [device] [baud_rate]
   firmware_file: path to the firmware binary file (required)
   device:        the UART device connected to a u-connectXpress module (default: U_EXAMPLE_UART)
+  baud_rate:     the baud rate of the transfer (default: 921600)
 ```
 
 Example:
@@ -211,6 +212,11 @@ The example will:
 3. Transfer the firmware file using XMODEM protocol at 921600 baud
 4. Wait for the module to reboot
 5. Confirm the module is back online
+
+The OS build is built with `U_CX_XMODEM_WINDOW_SUPPORT`. It then enters the bootloader with
+AT+USYBL instead and uses windowed XMODEM, which can make the update considerably faster, or
+plain XMODEM if the bootloader does not support it. See
+[WINDOWED_XMODEM.md](../docs/WINDOWED_XMODEM.md).
 
 ### fw_upgrade_example_no_os
 

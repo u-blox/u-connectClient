@@ -442,6 +442,264 @@ int32_t uCxXmodemSend(uCxXmodemConfig_t *pConfig,
     return 0;
 }
 
+#if U_CX_XMODEM_WINDOW_SUPPORT
+
+// The sender rules of docs/WINDOWED_XMODEM.md
+#define U_CX_XMODEM_WINDOW_TIMEOUT_MS        3000
+#define U_CX_XMODEM_WINDOW_FIRST_TIMEOUT_MS  30000
+#define U_CX_XMODEM_WINDOW_MAX_ERRORS        10
+#define U_CX_XMODEM_WINDOW_EOT_TRIES         3
+// Frame numbers are 8 bits, so at most half of them may be unacknowledged
+#define U_CX_XMODEM_WINDOW_MAX               127
+#define U_CX_XMODEM_CLI_TIMEOUT_MS           3000
+#define U_CX_XMODEM_CLI_FINISH_TIMEOUT_MS    30000
+
+/**
+ * Read the bootloader CLI until it sends pEnd.
+ * Returns the window of a "W<n>" line before it, 0 without one, -1 on a line starting
+ * with ERROR or a timeout.
+ */
+static int32_t cliWaitFor(uCxXmodemConfig_t *pConfig, const char *pEnd, int32_t timeoutMs)
+{
+    // The tail of the current line, and the length of the whole line
+    char line[16];
+    size_t length = 0;
+    size_t lineLength = 0;
+    size_t endLength = strlen(pEnd);
+    int32_t window = 0;
+    int32_t startTime = U_CX_PORT_GET_TIME_MS();
+
+    while ((U_CX_PORT_GET_TIME_MS() - startTime) < timeoutMs) {
+        char c;
+        if (uPortUartRead(pConfig->uartHandle, &c, 1, 100) != 1 || c == '\r') {
+            continue;
+        }
+        if (c == '\n') {
+            line[length] = '\0';
+            if (line[0] == 'W' && lineLength == length) {
+                window = atoi(&line[1]);
+            }
+            length = 0;
+            lineLength = 0;
+            continue;
+        }
+        if (length == sizeof(line) - 1) {
+            memmove(line, &line[1], length - 1);
+            length--;
+        }
+        line[length++] = c;
+        line[length] = '\0';
+        lineLength++;
+        if (length >= endLength && strcmp(&line[length - endLength], pEnd) == 0) {
+            return window;
+        }
+        if (lineLength == 5 && strcmp(line, "ERROR") == 0) {
+            return -1;
+        }
+    }
+    return -1;
+}
+
+static int32_t cliCommand(uCxXmodemConfig_t *pConfig, const char *pCommand, const char *pEnd,
+                          int32_t timeoutMs)
+{
+    uPortUartWrite(pConfig->uartHandle, pCommand, strlen(pCommand));
+    return cliWaitFor(pConfig, pEnd, timeoutMs);
+}
+
+/**
+ * Read a reply: ACK or NAK with the frame number, CAN, or 0 on a timeout.
+ * After a broken ACK or NAK a CAN may be its frame number, so it is skipped.
+ */
+static int32_t windowReadReply(uCxXmodemConfig_t *pConfig, uint8_t *pNumber, int32_t timeoutMs)
+{
+    uint8_t reply[3];
+    size_t length = 0;
+    int32_t suspect = 0;
+    int32_t startTime = U_CX_PORT_GET_TIME_MS();
+
+    while ((U_CX_PORT_GET_TIME_MS() - startTime) < timeoutMs) {
+        if (uPortUartRead(pConfig->uartHandle, &reply[length], 1, 50) != 1) {
+            continue;
+        }
+        length++;
+        if (reply[0] == U_CX_XMODEM_CAN && suspect == 0) {
+            return U_CX_XMODEM_CAN;
+        }
+        if (reply[0] != U_CX_XMODEM_ACK && reply[0] != U_CX_XMODEM_NAK) {
+            length = 0;
+            suspect = (suspect > 0) ? suspect - 1 : 0;
+        } else if (length == 3) {
+            if ((reply[1] ^ reply[2]) == 0xFF) {
+                *pNumber = reply[1];
+                return reply[0];
+            }
+            reply[0] = reply[1];
+            reply[1] = reply[2];
+            length = 2;
+            suspect = 2;
+        }
+    }
+    return 0;
+}
+
+static int32_t windowSendFrame(uCxXmodemConfig_t *pConfig, uint8_t *pPacket, size_t index,
+                               size_t dataLen, uCxXmodemDataCallback_t dataCallback,
+                               void *pUserData)
+{
+    size_t offset = index * U_CX_XMODEM_BLOCK_SIZE_1K;
+    size_t requestLen = dataLen - offset;
+    if (requestLen > U_CX_XMODEM_BLOCK_SIZE_1K) {
+        requestLen = U_CX_XMODEM_BLOCK_SIZE_1K;
+    }
+    uint8_t *pData = &pPacket[U_CX_XMODEM_HEADER_SIZE];
+    int32_t bytesRead = dataCallback(pData, offset, requestLen, pUserData);
+    // A short read would be padded and corrupt the image
+    if (bytesRead != (int32_t)requestLen) {
+        return -4;
+    }
+    memset(&pData[bytesRead], 0x1A, U_CX_XMODEM_BLOCK_SIZE_1K - (size_t)bytesRead);
+
+    uint8_t number = (uint8_t)(index + 1);
+    uint16_t crc = xmodemCrc16(pData, U_CX_XMODEM_BLOCK_SIZE_1K);
+    pPacket[0] = U_CX_XMODEM_STX;
+    pPacket[1] = number;
+    pPacket[2] = (uint8_t)~number;
+    pData[U_CX_XMODEM_BLOCK_SIZE_1K] = (uint8_t)(crc >> 8);
+    pData[U_CX_XMODEM_BLOCK_SIZE_1K + 1] = (uint8_t)crc;
+
+    size_t packetSize = U_CX_XMODEM_HEADER_SIZE + U_CX_XMODEM_BLOCK_SIZE_1K + U_CX_XMODEM_CRC_SIZE;
+    return (uPortUartWrite(pConfig->uartHandle, pPacket, packetSize) == (int32_t)packetSize) ? 0 : -1;
+}
+
+static int32_t xmodemSendWindowed(uCxXmodemConfig_t *pConfig, size_t window, size_t dataLen,
+                                  uCxXmodemDataCallback_t dataCallback,
+                                  uCxXmodemProgressCallback_t progressCallback,
+                                  void *pUserData)
+{
+    uint8_t packet[U_CX_XMODEM_HEADER_SIZE + U_CX_XMODEM_BLOCK_SIZE_1K + U_CX_XMODEM_CRC_SIZE];
+    size_t count = (dataLen + U_CX_XMODEM_BLOCK_SIZE_1K - 1) / U_CX_XMODEM_BLOCK_SIZE_1K;
+    // Frame indexes: base is the oldest unacknowledged one, sent the next to send
+    size_t base = 0;
+    size_t sent = 0;
+    int32_t errors = 0;
+    uint8_t number = 0;
+    int32_t reply;
+
+    U_CX_LOG_LINE_I(U_CX_LOG_CH_DBG, pConfig->instance, "XMODEM: Windowed transfer, %zu frames, window %zu",
+                    count, window);
+    while (base < count) {
+        // The first frame selects the slot, which may be erased first
+        size_t limit = (base == 0) ? 1 : window;
+        while (sent < count && sent - base < limit) {
+            int32_t result = windowSendFrame(pConfig, packet, sent, dataLen, dataCallback, pUserData);
+            if (result != 0) {
+                return result;
+            }
+            sent++;
+        }
+        reply = windowReadReply(pConfig, &number, (base == 0) ? U_CX_XMODEM_WINDOW_FIRST_TIMEOUT_MS :
+                                U_CX_XMODEM_WINDOW_TIMEOUT_MS);
+        if (reply == U_CX_XMODEM_CAN) {
+            U_CX_LOG_LINE_I(U_CX_LOG_CH_ERROR, pConfig->instance, "XMODEM: Transfer cancelled by receiver");
+            return -3;
+        }
+        // Frame n is the one at index n - 1, counted from base modulo 256
+        size_t ahead = (uint8_t)(number - (uint8_t)(base + 1));
+        if (reply == U_CX_XMODEM_ACK) {
+            if (ahead < sent - base) {
+                base += ahead + 1;
+                errors = 0;
+                if (progressCallback != NULL) {
+                    progressCallback(dataLen, (base == count) ? dataLen : base * U_CX_XMODEM_BLOCK_SIZE_1K,
+                                     pUserData);
+                }
+            }
+            continue;
+        }
+        if (reply == U_CX_XMODEM_NAK) {
+            if (ahead > sent - base) {
+                continue;
+            }
+            if (ahead > 0) {
+                base += ahead;
+                errors = 0;
+            }
+        }
+        if (++errors >= U_CX_XMODEM_WINDOW_MAX_ERRORS) {
+            static const uint8_t cancel[] = {U_CX_XMODEM_CAN, U_CX_XMODEM_CAN, U_CX_XMODEM_CAN};
+            uPortUartWrite(pConfig->uartHandle, cancel, sizeof(cancel));
+            U_CX_LOG_LINE_I(U_CX_LOG_CH_ERROR, pConfig->instance, "XMODEM: Too many errors at frame %zu", base + 1);
+            return -1;
+        }
+        U_CX_LOG_LINE_I(U_CX_LOG_CH_WARN, pConfig->instance, "XMODEM: Resending from frame %zu", base + 1);
+        sent = base;
+    }
+
+    for (int32_t i = 0; i < U_CX_XMODEM_WINDOW_EOT_TRIES; i++) {
+        uint8_t eot = U_CX_XMODEM_EOT;
+        uPortUartWrite(pConfig->uartHandle, &eot, 1);
+        while ((reply = windowReadReply(pConfig, &number, U_CX_XMODEM_WINDOW_FIRST_TIMEOUT_MS)) != 0) {
+            if (reply == U_CX_XMODEM_CAN) {
+                return -3;
+            }
+            if (reply == U_CX_XMODEM_ACK && number == (uint8_t)(count + 1)) {
+                return 0;
+            }
+        }
+    }
+    return -1;
+}
+
+int32_t uCxXmodemSendCli(uCxXmodemConfig_t *pConfig,
+                         size_t dataLen,
+                         uCxXmodemDataCallback_t dataCallback,
+                         uCxXmodemProgressCallback_t progressCallback,
+                         void *pUserData)
+{
+    if (pConfig == NULL || !pConfig->opened || dataLen == 0 || dataCallback == NULL) {
+        return -1;
+    }
+
+    // The first CR may hit a stray byte and give ERROR before the prompt
+    if (cliCommand(pConfig, "\r", "> ", U_CX_XMODEM_CLI_TIMEOUT_MS) < 0 &&
+        cliCommand(pConfig, "\r", "> ", U_CX_XMODEM_CLI_TIMEOUT_MS) < 0) {
+        U_CX_LOG_LINE_I(U_CX_LOG_CH_ERROR, pConfig->instance, "XMODEM: No bootloader prompt");
+        return -1;
+    }
+
+    int32_t result;
+    int32_t window = cliCommand(pConfig, "w\r", "C", U_CX_XMODEM_CLI_TIMEOUT_MS);
+    if (window > U_CX_XMODEM_WINDOW_MAX) {
+        window = U_CX_XMODEM_WINDOW_MAX;
+    }
+    if (window >= 2) {
+        result = xmodemSendWindowed(pConfig, (size_t)window, dataLen, dataCallback, progressCallback,
+                                    pUserData);
+    } else {
+        U_CX_LOG_LINE_I(U_CX_LOG_CH_DBG, pConfig->instance, "XMODEM: No windowed transfer, using XMODEM-1K");
+        cliWaitFor(pConfig, "> ", U_CX_XMODEM_CLI_TIMEOUT_MS);
+        uPortUartWrite(pConfig->uartHandle, "x\r", 2);
+        bool use1K = pConfig->use1K;
+        pConfig->use1K = true;
+        result = uCxXmodemSend(pConfig, dataLen, dataCallback, progressCallback, pUserData);
+        pConfig->use1K = use1K;
+    }
+    if (result != 0) {
+        return result;
+    }
+
+    // The bootloader checks the image, answers OK or ERROR and gives the prompt
+    if (cliWaitFor(pConfig, "> ", U_CX_XMODEM_CLI_FINISH_TIMEOUT_MS) < 0) {
+        U_CX_LOG_LINE_I(U_CX_LOG_CH_ERROR, pConfig->instance, "XMODEM: The bootloader rejected the image");
+        return -5;
+    }
+    uPortUartWrite(pConfig->uartHandle, "q\r", 2);
+    return 0;
+}
+
+#endif // U_CX_XMODEM_WINDOW_SUPPORT
+
 #if U_CX_XMODEM_FILE_SUPPORT
 
 // File context for file-based transfer

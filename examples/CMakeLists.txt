@@ -96,7 +96,7 @@ else()
       ../src/u_cx_xmodem.c
       ${EXAMPLE_COMMON_SRC}
     )
-    target_compile_options(fw_upgrade_example PRIVATE ${EXAMPLE_COMPILE_OPTIONS} ${PORT_DEFINES} -DU_CX_XMODEM_FILE_SUPPORT=1)
+    target_compile_options(fw_upgrade_example PRIVATE ${EXAMPLE_COMPILE_OPTIONS} ${PORT_DEFINES} -DU_CX_XMODEM_FILE_SUPPORT=1 -DU_CX_XMODEM_WINDOW_SUPPORT=1)
     target_include_directories(fw_upgrade_example PUBLIC ${U_CONNECT_CLIENT_INC} ${U_CONNECT_CLIENT_PORT_DIR})
     if(PORT_LIBS)
       target_link_libraries(fw_upgrade_example PRIVATE ${PORT_LIBS})
